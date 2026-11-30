@@ -42,3 +42,18 @@ describe("time", () => {
   });
   it("computes age", () => expect(ageFrom("1950-12-01", new Date("2026-11-30"))).toBe(75));
 });
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { DEFAULT_VITAL_RANGES } from "./vitals";
+
+describe("vital ranges parity", () => {
+  it("matches public.default_vital_ranges() in the database", () => {
+    const sql = readFileSync(
+      fileURLToPath(new URL("../../../supabase/migrations/20261130000004_visits_engine.sql", import.meta.url)),
+      "utf8",
+    );
+    const json = sql.match(/select '(\{[\s\S]*?\})'::jsonb/)![1];
+    expect(JSON.parse(json)).toEqual(DEFAULT_VITAL_RANGES);
+  });
+});

@@ -42,3 +42,21 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
       - run: pnpm typecheck
       - run: pnpm test
+
+  nurse-app:
+    name: Nurse app bundles for Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec expo export --platform android --output-dir /tmp/nurse-export
+        working-directory: apps/nurse
+        env:
+          EXPO_OFFLINE: "1"
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder

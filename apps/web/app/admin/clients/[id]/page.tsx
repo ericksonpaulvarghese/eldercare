@@ -3,10 +3,18 @@ import { notFound } from "next/navigation";
 import { ageFrom, googleMapsLink, type Client, type Plan } from "@eldercare/shared";
 import { Notice, PageHeader, StatusBadge } from "@/components/app-shell";
 import ClientForm from "@/components/client-form";
+import ClientMedicines, { type MedicineRow } from "@/components/client-medicines";
+import ClientVisits, { type VisitRow } from "@/components/client-visits";
 import InviteShare from "@/components/invite-share";
 import { createClient } from "@/lib/supabase/server";
 import {
   addEmergencyContactAction,
+  addExtraVisitAction,
+  cancelVisitAction,
+  generateScheduleAction,
+  moveVisitAction,
+  saveMedicineAction,
+  stopMedicineAction,
   assignDoctorAction,
   assignNurseAction,
   inviteFamilyAction,
@@ -33,7 +41,11 @@ export default async function ClientDetail({ params, searchParams }: { params: P
   const c = client as Client;
   await supabase.rpc("log_client_view", { p_client: id, p_what: "client" }); // US-02 audit
 
-  const [plans, contacts, family, doctors, staff, load, invites] = await Promise.all([
+  const now = new Date();
+  const twoWeeksAgo = new Date(now.getTime() - 14 * 86400000).toISOString();
+  const twoWeeksAhead = new Date(now.getTime() + 14 * 86400000).toISOString();
+  const visitCols = "id, scheduled_at, status, is_extra, check_in_at, check_out_at, check_in_distance_m, nurse:profiles!visits_nurse_id_fkey(full_name)";
+  const [plans, contacts, family, doctors, staff, load, invites, upcoming, recent, medicines] = await Promise.all([
     supabase.from("plans").select("*").eq("is_active", true).order("visits_per_week"),
     supabase.from("emergency_contacts").select("*").eq("client_id", id).order("priority"),
     supabase.from("family_links").select("is_billing_contact, relation, member:profiles(id, full_name, phone, email, timezone)").eq("client_id", id),
@@ -41,6 +53,11 @@ export default async function ClientDetail({ params, searchParams }: { params: P
     supabase.from("profiles").select("id, full_name, role").in("role", ["nurse", "doctor"]).eq("is_active", true).order("full_name"),
     supabase.from("nurse_load").select("*"),
     supabase.from("invitations").select("*").eq("client_id", id).eq("status", "pending"),
+    supabase.from("visits").select(visitCols).eq("client_id", id).eq("status", "scheduled")
+      .gte("scheduled_at", now.toISOString()).lte("scheduled_at", twoWeeksAhead).order("scheduled_at"),
+    supabase.from("visits").select(visitCols).eq("client_id", id).neq("status", "cancelled")
+      .gte("scheduled_at", twoWeeksAgo).lt("scheduled_at", now.toISOString()).order("scheduled_at", { ascending: false }),
+    supabase.from("medicines").select("*").eq("client_id", id).order("name"),
   ]);
   const planList = (plans.data ?? []) as Plan[];
   const nurses = (staff.data ?? []).filter((s) => s.role === "nurse");
@@ -107,6 +124,22 @@ export default async function ClientDetail({ params, searchParams }: { params: P
               </dl>
               {c.health_history && <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{c.health_history}</p>}
             </section>
+
+            <ClientVisits
+              upcoming={(upcoming.data ?? []) as unknown as VisitRow[]}
+              recent={(recent.data ?? []) as unknown as VisitRow[]}
+              generate={generateScheduleAction.bind(null, id)}
+              addExtra={addExtraVisitAction.bind(null, id)}
+              move={(visitId) => moveVisitAction.bind(null, id, visitId)}
+              cancel={(visitId) => cancelVisitAction.bind(null, id, visitId)}
+            />
+
+            <ClientMedicines
+              medicines={(medicines.data ?? []) as MedicineRow[]}
+              add={saveMedicineAction.bind(null, id, null)}
+              save={(medId) => saveMedicineAction.bind(null, id, medId)}
+              stop={(medId) => stopMedicineAction.bind(null, id, medId)}
+            />
 
             <section className="card">
               <h2 className="mb-3 font-medium">Family members</h2>
