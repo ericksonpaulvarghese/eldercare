@@ -1,26 +1,39 @@
 @import "tailwindcss";
+@import "@fontsource-variable/outfit";
 
+/* Evergreen by ZELFX brand: teal #029481, navy #011634, amber #FDB50E, cream #F5F2EA. */
 @theme {
-  --color-brand-50: #eef7f4;
-  --color-brand-100: #d5ece4;
-  --color-brand-500: #2f8f74;
-  --color-brand-600: #24735d;
-  --color-brand-700: #1d5c4b;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-brand-50: #e8f7f4;
+  --color-brand-100: #c8ece5;
+  --color-brand-200: #95dccd;
+  --color-brand-300: #5cc7b2;
+  --color-brand-400: #16c08e;
+  --color-brand-500: #029481;
+  --color-brand-600: #02806f; /* buttons: teal dark enough for white text */
+  --color-brand-700: #036b5d;
+  --color-brand-800: #04574c;
+  --color-brand-900: #05463e;
+  --color-ink: #011634;
+  --color-accent: #fdb50e;
+  --color-cream: #f5f2ea;
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-cream text-ink antialiased;
+}
+h1, h2, h3 {
+  @apply text-ink;
 }
 
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-50;
 }
 .btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-ink transition-colors hover:border-brand-500 hover:text-brand-700;
 }
 .btn-danger {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-700;
 }
 .input {
   @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none;
@@ -29,7 +42,7 @@ body {
   @apply mb-1 block text-sm font-medium text-slate-700;
 }
 .card {
-  @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+  @apply rounded-2xl border border-black/5 bg-white p-5 shadow-sm;
 }
 .badge {
   @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;

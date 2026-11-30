@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Image from "next/image";
 import { APP_NAME } from "@/lib/brand";
 import { getAccount, HOME_FOR_ROLE } from "@/lib/auth";
 import LoginForm from "./login-form";
@@ -13,7 +14,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm">
-        <h1 className="mb-1 text-center text-2xl font-semibold text-brand-700">{APP_NAME}</h1>
+        <h1 className="mb-4 flex justify-center">
+          <Image src="/brand/logo-stacked.png" alt={APP_NAME} width={560} height={437} priority className="h-auto w-56" />
+        </h1>
         <p className="mb-6 text-center text-sm text-slate-500">Sign in with your mobile number or email</p>
         {account.kind === "no_profile" && (
           <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
