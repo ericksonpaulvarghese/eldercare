@@ -20,7 +20,9 @@ Planned: `apps/nurse` (Expo / React Native Android app for nurses, offline-first
 
 ## Milestones
 
-1. **Foundation** (this PR): schema and access rules for every MVP table, phone OTP and email sign-in,
+All four milestones are merged or in review:
+
+1. **Foundation**: schema and access rules for every MVP table, phone OTP and email sign-in,
    invitations, admin screens for clients, family members, emergency contacts, consent forms, nurse
    and doctor assignment, plans and team. Stories US-01 to US-05, US-07.
 2. **Visits and the nurse app**: schedule generation, nurse daily list, check-in with GPS, vitals,

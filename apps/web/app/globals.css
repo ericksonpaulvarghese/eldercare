@@ -34,3 +34,10 @@ body {
 .badge {
   @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
 }
+
+@media print {
+  header, nav, .print\:hidden { display: none !important; }
+  body { background: white; }
+  .card { box-shadow: none; break-inside: avoid; }
+  main { max-width: none !important; padding: 0 !important; }
+}

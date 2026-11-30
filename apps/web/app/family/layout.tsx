@@ -7,6 +7,8 @@ export default async function FamilyLayout({ children }: { children: React.React
     <AppShell profile={profile} nav={[
       { href: "/family", label: "Home" },
       { href: "/family/messages", label: "Messages" },
+      { href: "/family/reports", label: "Reports" },
+      { href: "/family/invoices", label: "Invoices" },
       { href: "/family/settings", label: "Settings" },
     ]}>
       {children}
