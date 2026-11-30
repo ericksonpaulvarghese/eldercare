@@ -67,3 +67,20 @@ Each provider is optional; without its keys those rows are marked "skipped". The
 **Integrations → Cron**, add a job that calls the `notify` function every minute.
 The WhatsApp template `care_update` needs two body variables ({{1}} title, {{2}} details) and
 must be approved by Meta before it can be sent.
+
+## 7. Payments (Razorpay)
+
+1. Create a Razorpay account (business KYC needed for live mode; test mode works straight away).
+2. In the web app's hosting settings set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+   `RAZORPAY_WEBHOOK_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` (server only).
+3. In Razorpay **Settings → Webhooks**, add `https://<your-domain>/api/razorpay/webhook` with the event
+   `payment_link.paid` and the same webhook secret.
+4. Enable international cards in Razorpay so families abroad can pay.
+
+Without these keys, invoices are still raised and sent; you mark them paid by hand.
+
+## 8. Things to set in the Supabase dashboard
+
+- **Auth → Rate limits / OTP**: OTP expiry 300 seconds (spec: 5 minutes). Supabase also rate-limits
+  repeated wrong codes; review the limits before launch.
+- **Auth → Multi-factor**: turn on TOTP so admins and doctors can add a second step.
