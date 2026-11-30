@@ -1,13 +1,16 @@
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
 
 export const colors = {
-  brand: "#24735d",
-  brandDark: "#1d5c4b",
-  brandLight: "#eef7f4",
-  text: "#0f172a",
+  // Evergreen by ZELFX brand
+  brand: "#02806f",
+  brandDark: "#036b5d",
+  brandLight: "#e8f7f4",
+  accent: "#fdb50e",
+  ink: "#011634",
+  text: "#011634",
   muted: "#64748b",
   border: "#cbd5e1",
-  bg: "#f8fafc",
+  bg: "#f5f2ea",
   danger: "#b91c1c",
   dangerBg: "#fef2f2",
   warn: "#92400e",

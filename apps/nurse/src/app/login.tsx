@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Text, View } from "react-native";
 import { Redirect } from "expo-router";
 import { toE164 } from "@eldercare/shared";
 import { Banner, Button, Field, colors, s } from "@/components/ui";
@@ -67,8 +67,9 @@ export default function Login() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[s.screen, { justifyContent: "center", padding: 24, gap: 16 }]}>
-      <View style={{ gap: 4, marginBottom: 8 }}>
-        <Text style={{ fontSize: 26, fontWeight: "700", color: colors.brandDark }}>ZELFX Evergreen Nurse</Text>
+      <View style={{ gap: 4, marginBottom: 8, alignItems: "center" }}>
+        <Image source={require("../../assets/logo-stacked.png")} accessibilityLabel="Evergreen by ZELFX" style={{ width: 200, height: 156 }} resizeMode="contain" />
+        <Text style={{ fontSize: 20, fontWeight: "700", color: colors.ink, marginTop: 8 }}>Nurse app</Text>
         <Text style={s.muted}>Sign in with your email or mobile number</Text>
       </View>
       {!sentTo ? (

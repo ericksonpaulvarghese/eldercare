@@ -1,0 +1,62 @@
+name: Nurse app (Android APK)
+
+# Builds an installable APK of the nurse app and publishes it as a GitHub release,
+# so it can be downloaded straight onto a phone. Runs when the nurse app changes on main,
+# or by hand from the Actions tab ("Run workflow").
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["apps/nurse/**", "packages/shared/**", ".github/workflows/nurse-apk.yml"]
+  pull_request:
+    paths: ["apps/nurse/**", ".github/workflows/nurse-apk.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Public values (the same ones the website ships to every browser), not secrets.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://zvlufdejjhxzbcqsgoxh.supabase.co' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_tbvjNIW12TtyDe4ujby6Fg_stYOzihI' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - name: Generate the Android project
+        working-directory: apps/nurse
+        run: pnpm exec expo prebuild --platform android --no-install
+      - name: Build the APK
+        working-directory: apps/nurse/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp apps/nurse/android/app/build/outputs/apk/release/app-release.apk "dist/zelfx-evergreen-nurse-${{ github.run_number }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nurse-apk
+          path: dist/*.apk
+      - name: Publish for download
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nurse-app-${{ github.run_number }}
+          name: Nurse app build ${{ github.run_number }}
+          body: |
+            Android APK of the ZELFX Evergreen nurse app, built from ${{ github.sha }}.
+            On the phone: open this page, tap the .apk file, then allow "Install unknown apps" for your browser when asked.
+          files: dist/*.apk
+          make_latest: true

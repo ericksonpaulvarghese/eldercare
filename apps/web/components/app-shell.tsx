@@ -1,5 +1,6 @@
 import SubmitButton from "@/components/submit-button";
 import Link from "next/link";
+import Image from "next/image";
 import type { Profile } from "@eldercare/shared";
 import { APP_NAME } from "@/lib/brand";
 
@@ -11,18 +12,20 @@ export interface NavItem {
 export default function AppShell({ profile, nav, children }: { profile: Profile; nav: NavItem[]; children: React.ReactNode }) {
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b-4 border-accent bg-ink text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/" className="font-semibold text-brand-700">{APP_NAME}</Link>
+          <Link href="/" aria-label={APP_NAME} className="shrink-0">
+            <Image src="/brand/logo-horizontal-reversed.png" alt={APP_NAME} width={720} height={178} priority className="h-10 w-auto" />
+          </Link>
           <nav className="flex flex-wrap gap-4 text-sm">
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="text-slate-600 hover:text-brand-700">{n.label}</Link>
+              <Link key={n.href} href={n.href} className="font-medium text-slate-200 hover:text-brand-400">{n.label}</Link>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="text-slate-500">{profile.full_name || profile.phone || profile.email}</span>
+            <span className="text-slate-300">{profile.full_name || profile.phone || profile.email}</span>
             <form action="/auth/signout" method="post">
-              <SubmitButton className="text-slate-500 underline hover:text-slate-700">Sign out</SubmitButton>
+              <SubmitButton className="rounded-full border border-white/30 px-3 py-1 text-white hover:border-brand-400 hover:text-brand-400">Sign out</SubmitButton>
             </form>
           </div>
         </div>
@@ -36,7 +39,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
       </div>
       {actions}
