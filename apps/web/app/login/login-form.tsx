@@ -86,7 +86,7 @@ export default function LoginForm({ next }: { next: string }) {
     if (error) return setError(error.message);
     setEmailSent(true);
     setCode("");
-    setMessage(`We emailed ${email.trim()}. Type the 6-digit code from the email below, or open the link on this device.`);
+    setMessage(`We emailed ${email.trim()}. Type the code from the email below, or open the link on this device.`);
   }
 
   return (
@@ -121,9 +121,9 @@ export default function LoginForm({ next }: { next: string }) {
 
       {mode === "phone" && sentTo && (
         <form onSubmit={verifyOtp} className="space-y-4">
-          <p className="text-sm text-slate-600">Enter the 6-digit code sent to {sentTo}. It expires in 5 minutes.</p>
+          <p className="text-sm text-slate-600">Enter the code sent to {sentTo}. It expires in 5 minutes.</p>
           <input className="input text-center text-lg tracking-widest" inputMode="numeric" autoComplete="one-time-code"
-            maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
+            maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
           <button className="btn w-full" disabled={busy || code.length < 6}>{busy ? "Checking..." : "Sign in"}</button>
           <button type="button" className="w-full text-sm text-slate-500 underline" onClick={() => { setSentTo(null); setCode(""); }}>
             Use a different number
@@ -133,9 +133,9 @@ export default function LoginForm({ next }: { next: string }) {
 
       {mode === "email" && emailSent && (
         <form onSubmit={verifyEmailCode} className="space-y-4">
-          <p className="text-sm text-slate-600">Enter the 6-digit code from the email sent to {email.trim()}.</p>
+          <p className="text-sm text-slate-600">Enter the code from the email sent to {email.trim()}.</p>
           <input className="input text-center text-lg tracking-widest" inputMode="numeric" autoComplete="one-time-code"
-            maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
+            maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
           <button className="btn w-full" disabled={busy || code.length < 6}>{busy ? "Checking..." : "Sign in"}</button>
           <button type="button" className="w-full text-sm text-slate-500 underline" onClick={() => { setEmailSent(false); setCode(""); setMessage(null); }}>
             Use a different email or send again
