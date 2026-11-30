@@ -24,7 +24,33 @@ export async function inviteStaffAction(fd: FormData) {
   if (!fullName) back({ error: "Name is required." });
   if (phoneRaw && !phone) back({ error: "That phone number doesn't look valid." });
   if (!phone && !email) back({ error: "Give a phone number or an email." });
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) back({ error: "That email address doesn't look valid." });
   const supabase = await createClient();
+
+  // Already signed in once (for example before being invited)? An invitation only applies to a new
+  // account, so give the existing account the role now instead of leaving the invite unused forever.
+  const { data: existing } = await supabase
+    .from("profiles")
+    .select("id, role, full_name")
+    .or([phone ? `phone.eq.${phone.replace("+", "")},phone.eq.${phone}` : "", email ? `email.eq.${email}` : ""].filter(Boolean).join(","))
+    .limit(1)
+    .maybeSingle();
+  if (existing) {
+    if (existing.role === role) back({ error: `${existing.full_name || "That person"} already has a ${role} account. They can sign in now.` });
+    if (existing.role === "family") {
+      const { count } = await supabase.from("family_links").select("client_id", { count: "exact", head: true }).eq("family_member_id", existing.id);
+      if (count) back({ error: "That phone or email belongs to a family member. Use a different one for their staff account." });
+    }
+    const { error: upErr } = await supabase.rpc("admin_update_profile", { p_id: existing.id, p_role: role, p_is_active: true, p_max_active_clients: null });
+    if (upErr) back({ error: upErr.message });
+    if (!existing.full_name) await supabase.rpc("admin_set_profile_name", { p_id: existing.id, p_full_name: fullName });
+    await supabase.from("invitations").insert({
+      role, full_name: fullName, phone, email, invited_by: admin.id, status: "accepted", accepted_by: existing.id, accepted_at: new Date().toISOString(),
+    });
+    revalidatePath("/admin/team");
+    back({ ok: `${fullName} already had an account, so they are now a ${role}. They just need to sign in again.` });
+  }
+
   const { data, error } = await supabase
     .from("invitations")
     .insert({ role, full_name: fullName, phone, email, invited_by: admin.id })
@@ -40,6 +66,7 @@ export async function resendInviteAction(id: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("resend_invitation", { p_id: id });
   if (error) back({ error: error.message });
+  if (!data || !(data as { token?: string }).token) back({ error: "That invitation was already used, so it can't be sent again." });
   revalidatePath("/admin/team");
   back({ ok: "Invitation renewed for 7 days.", invite: (data as { token: string }).token });
 }
@@ -47,7 +74,8 @@ export async function resendInviteAction(id: string) {
 export async function revokeInviteAction(id: string) {
   await requireRole("admin");
   const supabase = await createClient();
-  await supabase.from("invitations").update({ status: "revoked" }).eq("id", id);
+  const { error } = await supabase.from("invitations").update({ status: "revoked" }).eq("id", id).neq("status", "accepted");
+  if (error) back({ error: error.message });
   revalidatePath("/admin/team");
   back({ ok: "Invitation revoked." });
 }
