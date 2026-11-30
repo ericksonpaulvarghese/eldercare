@@ -52,15 +52,27 @@ export async function sendMessageAction(clientId: string, back: string, fd: Form
 // US-12: doctor sets a client's normal ranges.
 export async function setRangesAction(clientId: string, back: string, fd: FormData) {
   await requireRole("admin", "doctor");
-  const keys = ["bp_systolic", "bp_diastolic", "pulse", "spo2", "blood_sugar", "temperature_c"];
+  const LABELS: Record<string, string> = {
+    bp_systolic: "BP upper (systolic)", bp_diastolic: "BP lower (diastolic)", pulse: "Pulse", spo2: "Oxygen (SpO2)",
+    blood_sugar: "Blood sugar", temperature_c: "Temperature",
+  };
+  const BOUND: Record<string, string> = { min: "normal low", max: "normal high", urgentMin: "urgent low", urgentMax: "urgent high" };
   const ranges: Record<string, Record<string, number>> = {};
-  for (const k of keys) {
-    for (const b of ["min", "max", "urgentMin", "urgentMax"]) {
+  for (const k of Object.keys(LABELS)) {
+    for (const b of Object.keys(BOUND)) {
       const raw = String(fd.get(`${k}.${b}`) ?? "").trim();
       if (raw === "") continue;
       const n = Number(raw);
-      if (!Number.isFinite(n)) safeBack(back, { error: `${k} ${b} is not a number.` });
+      if (!Number.isFinite(n) || n < 0) safeBack(back, { error: `${LABELS[k]}: ${BOUND[b]} must be a number.` });
       (ranges[k] ??= {})[b] = n;
+    }
+    const r = ranges[k];
+    if (!r) continue;
+    const order: [string, string][] = [["urgentMin", "min"], ["min", "max"], ["max", "urgentMax"], ["urgentMin", "urgentMax"]];
+    for (const [lo, hi] of order) {
+      if (r[lo] !== undefined && r[hi] !== undefined && r[lo] >= r[hi]) {
+        safeBack(back, { error: `${LABELS[k]}: ${BOUND[lo]} (${r[lo]}) must be below ${BOUND[hi]} (${r[hi]}).` });
+      }
     }
   }
   const supabase = await createClient();

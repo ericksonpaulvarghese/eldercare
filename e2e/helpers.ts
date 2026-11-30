@@ -45,6 +45,17 @@ export async function phoneSession(browser: Browser, phone: string, mobile = fal
   return s;
 }
 
+/** Submits a form that should be refused, skipping the browser's own checks so the server's are tested. */
+export async function expectRefused(page: Page, button: string, message: RegExp) {
+  await page.$$eval("form", (forms) => forms.forEach((f) => ((f as HTMLFormElement).noValidate = true)));
+  const before = page.url();
+  await page.click(button);
+  await page.waitForURL((u) => u.href !== before && u.searchParams.has("error"), { timeout: 15_000 });
+  await page.waitForLoadState("networkidle");
+  expect(new URL(page.url()).searchParams.get("error") ?? "").toMatch(message);
+  await expect(page.getByText(message).first()).toBeVisible();
+}
+
 /** Submits a form and waits for the server action to finish rendering. */
 export async function submit(page: Page, selector: string) {
   const posted = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).origin === new URL(page.url()).origin, { timeout: 20_000 });

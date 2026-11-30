@@ -145,4 +145,8 @@ update public.clients set status = 'paused' where id = 'c0000000-0000-0000-0000-
 select pg_temp.expect(not exists (select 1 from public.visits where client_id = 'c0000000-0000-0000-0000-000000000002'
                                    and status = 'scheduled' and scheduled_at > now()), 'pausing cancels future visits');
 
+-- Activating again schedules the paused days again
+update public.clients set status = 'active' where id = 'c0000000-0000-0000-0000-000000000002';
+select pg_temp.expect(public.generate_visits('c0000000-0000-0000-0000-000000000002', 4) > 0, 're-activating after a pause schedules visits again');
+
 rollback;

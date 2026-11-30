@@ -53,6 +53,9 @@ export async function uploadConsentAction(id: string, fd: FormData) {
   const signedOn = String(fd.get("consent_signed_on") ?? "") || null;
   if (!(file instanceof File) || file.size === 0) back(id, { error: "Choose the signed consent form (PDF or photo)." });
   if (file.size > 10 * 1024 * 1024) back(id, { error: "File is larger than 10 MB." });
+  if (!/^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/.test(file.type) && !/\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(file.name)) {
+    back(id, { error: "Upload the consent form as a PDF or a photo (JPG, PNG, HEIC)." });
+  }
   const supabase = await createClient();
   const ext = (file.name.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${id}/consent-${Date.now()}.${ext}`;
@@ -157,6 +160,7 @@ export async function inviteFamilyAction(id: string, fd: FormData) {
   if (!fullName) back(id, { error: "Family member needs a name." });
   if (phoneRaw && !phone) back(id, { error: "That phone number doesn't look valid." });
   if (!phone && !email) back(id, { error: "Give a phone number or an email." });
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) back(id, { error: "That email address doesn't look valid." });
   const supabase = await createClient();
 
   // Already has an account? Link straight away.
@@ -240,6 +244,8 @@ export async function generateScheduleAction(id: string) {
   back(id, data ? { ok: `${data} visit(s) scheduled for the next 4 weeks.` } : { warn: "No new visits. The client needs to be active with a plan, or the schedule is already full." });
 }
 
+const todayIst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+
 /** "2026-12-03" + "10:30" in IST → ISO timestamp. */
 function istToIso(date: string, time: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
@@ -250,6 +256,7 @@ export async function addExtraVisitAction(id: string, fd: FormData) {
   await requireRole("admin");
   const at = istToIso(String(fd.get("date") ?? ""), String(fd.get("time") ?? ""));
   if (!at) back(id, { error: "Pick a date and time." });
+  if (String(fd.get("date")) < todayIst()) back(id, { error: "That date has already passed. Pick today or a later date." });
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_extra_visit", { p_client: id, p_at: at });
   if (error) back(id, { error: error.message });
@@ -261,9 +268,11 @@ export async function moveVisitAction(id: string, visitId: string, fd: FormData)
   await requireRole("admin");
   const at = istToIso(String(fd.get("date") ?? ""), String(fd.get("time") ?? ""));
   if (!at) back(id, { error: "Pick a date and time." });
+  if (String(fd.get("date")) < todayIst()) back(id, { error: "That date has already passed. Pick today or a later date." });
   const supabase = await createClient();
-  const { error } = await supabase.from("visits").update({ scheduled_at: at }).eq("id", visitId).eq("status", "scheduled");
+  const { data: moved, error } = await supabase.from("visits").update({ scheduled_at: at }).eq("id", visitId).eq("status", "scheduled").select("id");
   if (error) back(id, { error: error.message });
+  if (!moved?.length) back(id, { error: "That visit can't be moved any more (it was already started, done or cancelled)." });
   revalidatePath(`/admin/clients/${id}`);
   back(id, { ok: "Visit moved." });
 }
@@ -271,12 +280,14 @@ export async function moveVisitAction(id: string, visitId: string, fd: FormData)
 export async function cancelVisitAction(id: string, visitId: string) {
   await requireRole("admin");
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: cancelled, error } = await supabase
     .from("visits")
     .update({ status: "cancelled", cancelled_reason: "Cancelled by admin" })
     .eq("id", visitId)
-    .eq("status", "scheduled");
+    .eq("status", "scheduled")
+    .select("id");
   if (error) back(id, { error: error.message });
+  if (!cancelled?.length) back(id, { error: "That visit can't be cancelled any more (it was already started or done)." });
   revalidatePath(`/admin/clients/${id}`);
   back(id, { ok: "Visit cancelled." });
 }
@@ -294,6 +305,8 @@ export async function saveMedicineAction(id: string, medicineId: string | null, 
   if (medicineId && !reason) back(id, { error: "Give a reason for the change (kept in the medicine history)." });
   const perDay = Number(fd.get("doses_per_day") || 1);
   const stock = String(fd.get("current_stock") ?? "").trim();
+  if (stock && !(Number.isInteger(Number(stock)) && Number(stock) >= 0)) back(id, { error: "Tablets in stock must be a whole number, 0 or more." });
+  if (!(perDay > 0 && perDay <= 12)) back(id, { error: "Doses per day must be between 0.5 and 12." });
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_medicine", {
     p_medicine: {
