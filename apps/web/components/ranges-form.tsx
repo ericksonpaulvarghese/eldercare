@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import { DEFAULT_VITAL_RANGES, VITAL_LABELS, type VitalKey, type VitalRanges } from "@eldercare/shared";
 
 /** Per-client normal and urgent ranges set by the doctor (US-12). Blank = default. */
@@ -31,7 +32,7 @@ export default function RangesForm({ ranges, action }: { ranges: VitalRanges | n
           </tbody>
         </table>
       </div>
-      <button className="btn">Save ranges</button>
+      <SubmitButton className="btn">Save ranges</SubmitButton>
     </form>
   );
 }

@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/app-shell";
 import InvoiceView, { INVOICE_SELECT, type InvoiceData } from "@/components/invoice-view";
@@ -18,10 +19,10 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
       {sp.error && <Notice kind="error">{sp.error}</Notice>}
       <div className="mb-4 flex flex-wrap gap-2 print:hidden">
         {(inv.status === "draft" || inv.status === "sent") && (
-          <form action={sendInvoiceAction.bind(null, id)}><button className="btn">{inv.status === "draft" ? "Send to family" : "Resend"}</button></form>
+          <form action={sendInvoiceAction.bind(null, id)}><SubmitButton className="btn">{inv.status === "draft" ? "Send to family" : "Resend"}</SubmitButton></form>
         )}
         {inv.status !== "paid" && inv.status !== "draft" && (
-          <form action={markPaidAction.bind(null, id)}><button className="btn-secondary">Mark paid (bank or cash)</button></form>
+          <form action={markPaidAction.bind(null, id)}><SubmitButton className="btn-secondary">Mark paid (bank or cash)</SubmitButton></form>
         )}
         {inv.razorpay_payment_link_url && <a className="btn-secondary" href={inv.razorpay_payment_link_url} target="_blank" rel="noreferrer">Payment link</a>}
         <PrintButton />

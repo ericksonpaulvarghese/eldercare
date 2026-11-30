@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 export interface MedicineRow {
   id: string;
   name: string;
@@ -42,11 +43,11 @@ export default function ClientMedicines({ medicines, add, save, stop }: {
                   <input name="timing" defaultValue={m.timing} className="input" placeholder="Timing" />
                   <input name="doses_per_day" type="number" step="0.5" min="0.5" defaultValue={m.doses_per_day} className="input" />
                   <input name="reason" className="input" placeholder="Reason for change" required />
-                  <button className="btn-secondary">Save</button>
+                  <SubmitButton className="btn-secondary">Save</SubmitButton>
                 </form>
                 <form action={stop(m.id)} className="mt-2 flex gap-2">
                   <input name="reason" className="input" placeholder="Reason for stopping" required />
-                  <button className="text-xs text-red-700 underline">Stop medicine</button>
+                  <SubmitButton className="text-xs text-red-700 underline">Stop medicine</SubmitButton>
                 </form>
               </details>
             </li>
@@ -60,7 +61,7 @@ export default function ClientMedicines({ medicines, add, save, stop }: {
         <input name="timing" className="input" placeholder="1-0-1 after food" />
         <input name="doses_per_day" type="number" step="0.5" min="0.5" defaultValue={1} className="input" aria-label="Doses per day" />
         <input name="current_stock" type="number" min="0" className="input" placeholder="Tablets in stock" />
-        <div className="sm:col-span-6"><button className="btn-secondary">Add medicine</button></div>
+        <div className="sm:col-span-6"><SubmitButton className="btn-secondary">Add medicine</SubmitButton></div>
       </form>
     </section>
   );

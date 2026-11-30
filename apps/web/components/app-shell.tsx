@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import Link from "next/link";
 import type { Profile } from "@eldercare/shared";
 import { APP_NAME } from "@/lib/brand";
@@ -21,7 +22,7 @@ export default function AppShell({ profile, nav, children }: { profile: Profile;
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="text-slate-500">{profile.full_name || profile.phone || profile.email}</span>
             <form action="/auth/signout" method="post">
-              <button className="text-slate-500 underline hover:text-slate-700">Sign out</button>
+              <SubmitButton className="text-slate-500 underline hover:text-slate-700">Sign out</SubmitButton>
             </form>
           </div>
         </div>

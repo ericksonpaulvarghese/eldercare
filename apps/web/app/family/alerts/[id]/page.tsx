@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import { notFound } from "next/navigation";
 import { Notice, PageHeader } from "@/components/app-shell";
 import { ALERT_SELECT, AlertTimeline, SeverityBadge, type AlertRow } from "@/components/alert-view";
@@ -26,7 +27,7 @@ export default async function FamilyAlert({ params, searchParams }: { params: Pr
         {(notes ?? []).map((n, i) => <p key={i} className="rounded-lg bg-sky-50 p-3 text-sm"><b>Doctor&apos;s advice:</b> {n.advice}</p>)}
         {a.status === "open" && (
           <form action={acknowledgeAlertAction.bind(null, id, `/family/alerts/${id}`)}>
-            <button className="btn">I&apos;ve seen this</button>
+            <SubmitButton className="btn">I&apos;ve seen this</SubmitButton>
           </form>
         )}
         {a.status !== "handled" && <p className="text-sm text-slate-500">The care team is handling this. You&apos;ll be told the outcome here and by WhatsApp.</p>}

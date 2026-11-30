@@ -7,6 +7,13 @@ import { createClient } from "@/lib/supabase/client";
 
 type Mode = "phone" | "email";
 
+// Supabase refuses a new code if one was sent moments ago. That is not a failure: the last code still works.
+const isTooSoon = (msg: string) => /security purposes|only request this after/i.test(msg);
+const tooSoonMessage = (msg: string, via: "SMS" | "email") => {
+  const secs = Number(msg.match(/after (\d+) second/)?.[1] ?? 0);
+  return `We sent you a code a moment ago. Type the code from the newest ${via} below.${secs > 0 ? ` You can ask for a new one in ${secs} seconds.` : ""}`;
+};
+
 export default function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("phone");
@@ -26,8 +33,9 @@ export default function LoginForm({ next }: { next: string }) {
     setBusy(true);
     const { error } = await createClient().auth.signInWithOtp({ phone: e164 });
     setBusy(false);
-    if (error) return setError(error.message);
+    if (error && !isTooSoon(error.message)) return setError(error.message);
     setSentTo(e164);
+    if (error) setMessage(tooSoonMessage(error.message, "SMS"));
   }
 
   async function verifyOtp(e: React.FormEvent) {
@@ -37,7 +45,9 @@ export default function LoginForm({ next }: { next: string }) {
     setBusy(true);
     const { error } = await createClient().auth.verifyOtp({ phone: sentTo, token: code.trim(), type: "sms" });
     setBusy(false);
-    if (error) return setError(error.message);
+    if (error) {
+      return setError(/expired|invalid/i.test(error.message) ? "That OTP is wrong or has expired. Use the newest SMS, or send a new one." : error.message);
+    }
     router.replace(next);
     router.refresh();
   }
@@ -69,7 +79,13 @@ export default function LoginForm({ next }: { next: string }) {
     setBusy(true);
     const { error } = await createClient().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
     setBusy(false);
-    if (error) return setError("That code didn't work. Check the latest email, or send a new one.");
+    if (error) {
+      return setError(
+        /expired|invalid/i.test(error.message)
+          ? "That code is wrong or has expired. Each new email replaces the old code, so use the newest email, or send a new one."
+          : error.message,
+      );
+    }
     router.replace(next);
     router.refresh();
   }
@@ -83,10 +99,14 @@ export default function LoginForm({ next }: { next: string }) {
       options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
     });
     setBusy(false);
-    if (error) return setError(error.message);
+    if (error && !isTooSoon(error.message)) return setError(error.message);
     setEmailSent(true);
     setCode("");
-    setMessage(`We emailed ${email.trim()}. Type the code from the email below, or open the link on this device.`);
+    setMessage(
+      error
+        ? tooSoonMessage(error.message, "email")
+        : `We emailed ${email.trim()}. Type the code from the email below, or open the link on this device.`,
+    );
   }
 
   return (
@@ -103,7 +123,7 @@ export default function LoginForm({ next }: { next: string }) {
             }}
             className={`rounded-md py-1.5 font-medium ${mode === m ? "bg-white shadow-sm" : "text-slate-500"}`}
           >
-            {m === "phone" ? "Mobile OTP" : "Email link"}
+            {m === "phone" ? "Mobile OTP" : "Email code"}
           </button>
         ))}
       </div>

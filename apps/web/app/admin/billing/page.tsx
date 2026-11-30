@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import Link from "next/link";
 import { Notice, PageHeader } from "@/components/app-shell";
 import { inr } from "@/components/invoice-view";
@@ -29,7 +30,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         actions={
           <form action={raiseInvoicesAction} className="flex gap-2">
             <input type="month" name="month" defaultValue={month} className="input w-44" />
-            <button className="btn-secondary">Raise / refresh invoices</button>
+            <SubmitButton className="btn-secondary">Raise / refresh invoices</SubmitButton>
           </form>
         } />
       {sp.ok && <Notice kind="ok">{sp.ok}</Notice>}

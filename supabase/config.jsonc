@@ -195,8 +195,9 @@
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
     // "jwt_issuer": "",
-    // Path to JWT signing key. DO NOT commit your signing keys file to git.
-    // "signing_keys_path": "./signing_keys.json",
+    // Path to JWT signing key (ES256, like hosted projects). DO NOT commit it: create it with
+    // `echo '[]' > supabase/signing_keys.json && pnpm exec supabase gen signing-key --algorithm ES256 --append` (gitignored).
+    "signing_keys_path": "./signing_keys.json",
     // If disabled, the refresh token will never expire.
     "enable_refresh_token_rotation": true,
     // Allows refresh tokens to be reused after expiry, up to the specified interval in seconds.
@@ -227,18 +228,19 @@
     // },
 
     "rate_limit": {
+      // Local limits are raised so the automated tests (e2e/) can sign in many times. Hosted limits are set in the dashboard.
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
       "email_sent": 2,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
-      "sms_sent": 30,
+      "sms_sent": 300,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
       "anonymous_users": 30,
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
       "token_refresh": 150,
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-      "sign_in_sign_ups": 30,
+      "sign_in_sign_ups": 300,
       // Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
-      "token_verifications": 30,
+      "token_verifications": 300,
       // Number of Web3 logins that can be made in a 5 minute interval per IP address.
       "web3": 30
     },
@@ -257,8 +259,8 @@
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
-      // If enabled, users need to confirm their email address before signing in.
-      "enable_confirmations": false,
+      // If enabled, users need to confirm their email address before signing in. On, like a new hosted project, so tests match production.
+      "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
       "secure_password_change": false,
       // If enabled, users will need to provide their current password to change their password, unless
@@ -267,7 +269,7 @@
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       "max_frequency": "1s",
       // Number of characters used in the email OTP.
-      "otp_length": 6,
+      "otp_length": 8,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
@@ -282,13 +284,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Sign-in emails carry a code as well as a link (the same text goes into the hosted
+      // project: Authentication > Emails > Magic link and Confirm signup).
+      "template": {
+        "magic_link": {
+          "subject": "Your ZELFX Evergreen sign-in code",
+          "content_path": "./supabase/templates/magic_link.html"
+        },
+        "confirmation": {
+          "subject": "Your ZELFX Evergreen sign-in code",
+          "content_path": "./supabase/templates/confirmation.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
@@ -309,7 +316,7 @@
       // Template for sending OTP to users
       "template": "Your code is {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
-      "max_frequency": "5s",
+      "max_frequency": "1s",
 
       // Use pre-defined map of phone number to OTP for testing.
       // Keys are the phone number with country code and without the + prefix.

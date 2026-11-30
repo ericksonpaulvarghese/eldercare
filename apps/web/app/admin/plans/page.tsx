@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import type { Plan } from "@eldercare/shared";
 import { Notice, PageHeader } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +14,7 @@ function PlanRow({ plan }: { plan?: Plan }) {
       <label><span className="label">GST %</span><input name="gst_percent" type="number" min={0} max={28} className="input" defaultValue={plan?.gst_percent ?? 18} /></label>
       <div className="flex items-center gap-2">
         {plan && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="is_active" defaultChecked={plan.is_active} /> Active</label>}
-        <button className={plan ? "btn-secondary" : "btn"}>{plan ? "Save" : "Add"}</button>
+        <SubmitButton className={plan ? "btn-secondary" : "btn"}>{plan ? "Save" : "Add"}</SubmitButton>
       </div>
     </form>
   );
