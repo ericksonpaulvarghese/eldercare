@@ -42,6 +42,19 @@ export default function LoginForm({ next }: { next: string }) {
     router.refresh();
   }
 
+  const [emailSent, setEmailSent] = useState(false);
+
+  async function verifyEmailCode(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    const { error } = await createClient().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    setBusy(false);
+    if (error) return setError("That code didn't work. Check the latest email, or send a new one.");
+    router.replace(next);
+    router.refresh();
+  }
+
   async function sendEmailLink(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -52,7 +65,9 @@ export default function LoginForm({ next }: { next: string }) {
     });
     setBusy(false);
     if (error) return setError(error.message);
-    setMessage(`We sent a sign-in link to ${email.trim()}. Open it on this device.`);
+    setEmailSent(true);
+    setCode("");
+    setMessage(`We emailed ${email.trim()}. Type the 6-digit code from the email below, or open the link on this device.`);
   }
 
   return (
@@ -97,14 +112,26 @@ export default function LoginForm({ next }: { next: string }) {
         </form>
       )}
 
-      {mode === "email" && (
+      {mode === "email" && emailSent && (
+        <form onSubmit={verifyEmailCode} className="space-y-4">
+          <p className="text-sm text-slate-600">Enter the 6-digit code from the email sent to {email.trim()}.</p>
+          <input className="input text-center text-lg tracking-widest" inputMode="numeric" autoComplete="one-time-code"
+            maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
+          <button className="btn w-full" disabled={busy || code.length < 6}>{busy ? "Checking..." : "Sign in"}</button>
+          <button type="button" className="w-full text-sm text-slate-500 underline" onClick={() => { setEmailSent(false); setCode(""); setMessage(null); }}>
+            Use a different email or send again
+          </button>
+        </form>
+      )}
+
+      {mode === "email" && !emailSent && (
         <form onSubmit={sendEmailLink} className="space-y-4">
           <div>
             <label className="label" htmlFor="email">Email</label>
             <input id="email" type="email" className="input" autoComplete="email" value={email}
               onChange={(e) => setEmail(e.target.value)} required />
           </div>
-          <button className="btn w-full" disabled={busy}>{busy ? "Sending..." : "Email me a sign-in link"}</button>
+          <button className="btn w-full" disabled={busy}>{busy ? "Sending..." : "Email me a sign-in code"}</button>
         </form>
       )}
 

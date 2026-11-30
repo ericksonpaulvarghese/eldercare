@@ -19,5 +19,6 @@ export async function GET(request: NextRequest) {
       ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
       : { error: new Error("missing code") };
 
+  if (error) console.error("sign-in link failed:", error.message);
   return NextResponse.redirect(new URL(error ? "/login?error=link" : safeNext, url.origin));
 }

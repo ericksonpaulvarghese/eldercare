@@ -14,6 +14,13 @@ export async function updateSession(request: NextRequest) {
       { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
     );
   }
+  // If Supabase sends a sign-in link to the wrong page (e.g. the site root), finish it at /auth/callback.
+  const sp = request.nextUrl.searchParams;
+  if ((sp.has("code") || sp.has("token_hash")) && !request.nextUrl.pathname.startsWith("/auth/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!.trim(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim(), {
     cookies: {
