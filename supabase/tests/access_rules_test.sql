@@ -218,4 +218,17 @@ select pg_temp.act_as(null::uuid);
 select pg_temp.expect((select count(*) from public.get_invitation(:'old_token')) = 0, 'old invite token no longer works');
 
 select pg_temp.act_as_system();
+
+-- A login made before the database existed has no profile; ensure_profile() repairs it.
+insert into public.invitations (role, full_name, email) values ('doctor', 'Late Doctor', 'late@example.com');
+alter table auth.users disable trigger on_auth_user_created;
+insert into auth.users (id, email) values ('a0000000-0000-0000-0000-0000000000ee', 'Late@Example.com');
+alter table auth.users enable trigger on_auth_user_created;
+select pg_temp.expect(not exists (select 1 from public.profiles where id = 'a0000000-0000-0000-0000-0000000000ee'), 'stuck login has no profile');
+select pg_temp.act_as('a0000000-0000-0000-0000-0000000000ee');
+select public.ensure_profile();
+select pg_temp.expect((select role from public.profiles where id = auth.uid()) = 'doctor', 'ensure_profile creates it from the invitation');
+select public.ensure_profile();
+select pg_temp.act_as_system();
+select pg_temp.expect((select status from public.invitations where email = 'late@example.com') = 'accepted', 'invitation accepted once');
 rollback;

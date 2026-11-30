@@ -14,8 +14,12 @@ export async function getProfile(): Promise<Profile | null> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
-  const { data } = await supabase.from("profiles").select("*").eq("id", auth.user.id).single();
-  return (data as Profile) ?? null;
+  const { data } = await supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle();
+  if (data) return data as Profile;
+  // Signed in but no profile (e.g. the account existed before the database was set up): create it.
+  await supabase.rpc("ensure_profile");
+  const { data: again } = await supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle();
+  return (again as Profile) ?? null;
 }
 
 /** Use at the top of a page or action: returns the profile, or redirects. */
