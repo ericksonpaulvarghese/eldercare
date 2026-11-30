@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toE164 } from "@eldercare/shared";
 import { createClient } from "@/lib/supabase/client";
@@ -43,6 +43,25 @@ export default function LoginForm({ next }: { next: string }) {
   }
 
   const [emailSent, setEmailSent] = useState(false);
+
+  // Some Supabase emails sign in with tokens in the address after "#", which the server never sees.
+  // Finish those here, and show any error Supabase put there.
+  useEffect(() => {
+    const hash = window.location.hash.startsWith("#") ? new URLSearchParams(window.location.hash.slice(1)) : null;
+    if (!hash) return;
+    const access_token = hash.get("access_token");
+    const refresh_token = hash.get("refresh_token");
+    if (access_token && refresh_token) {
+      createClient().auth.setSession({ access_token, refresh_token }).then(({ error }) => {
+        if (error) return setError(error.message);
+        window.history.replaceState(null, "", window.location.pathname);
+        router.replace(next);
+        router.refresh();
+      });
+    } else if (hash.get("error_description")) {
+      setError(`Sign-in link problem: ${hash.get("error_description")}. Please send a new email.`);
+    }
+  }, [next, router]);
 
   async function verifyEmailCode(e: React.FormEvent) {
     e.preventDefault();
