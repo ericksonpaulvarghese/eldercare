@@ -274,7 +274,9 @@ export async function cancelVisitAction(id: string, visitId: string) {
 // Medicines (US-16)
 // ---------------------------------------------------------------------------
 export async function saveMedicineAction(id: string, medicineId: string | null, fd: FormData) {
-  await requireRole("admin", "doctor");
+  const me = await requireRole("admin", "doctor");
+  const back = (_: string, params: Record<string, string>): never =>
+    redirect(`${me.role === "doctor" ? "/doctor" : "/admin"}/clients/${id}?${new URLSearchParams(params)}`);
   const name = String(fd.get("name") ?? "").trim();
   if (!medicineId && !name) back(id, { error: "Medicine name is required." });
   const reason = String(fd.get("reason") ?? "").trim();
@@ -295,16 +297,20 @@ export async function saveMedicineAction(id: string, medicineId: string | null, 
   });
   if (error) back(id, { error: error.message });
   revalidatePath(`/admin/clients/${id}`);
+  revalidatePath(`/doctor/clients/${id}`);
   back(id, { ok: medicineId ? "Medicine updated." : "Medicine added." });
 }
 
 export async function stopMedicineAction(id: string, medicineId: string, fd: FormData) {
-  await requireRole("admin", "doctor");
+  const me = await requireRole("admin", "doctor");
+  const back = (_: string, params: Record<string, string>): never =>
+    redirect(`${me.role === "doctor" ? "/doctor" : "/admin"}/clients/${id}?${new URLSearchParams(params)}`);
   const reason = String(fd.get("reason") ?? "").trim();
   if (!reason) back(id, { error: "Give a reason for stopping the medicine." });
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_medicine", { p_medicine: { id: medicineId, is_active: false }, p_reason: reason });
   if (error) back(id, { error: error.message });
   revalidatePath(`/admin/clients/${id}`);
+  revalidatePath(`/doctor/clients/${id}`);
   back(id, { ok: "Medicine stopped." });
 }

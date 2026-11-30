@@ -49,3 +49,21 @@ For a small pilot, the team can use test OTP numbers or email sign-in while DLT 
 
 In **Authentication → URL Configuration**, set the Site URL to the web app's address and add
 `https://<your-domain>/auth/callback` to the redirect URLs.
+
+## 6. Notifications (SMS, WhatsApp, escalation calls)
+
+Alerts and messages are queued in the `notifications` table and shown in the app straight away.
+The `notify` edge function delivers the SMS, WhatsApp and phone-call copies:
+
+```bash
+pnpm exec supabase functions deploy notify
+pnpm exec supabase secrets set APP_URL=https://<your-domain> \
+  MSG91_AUTH_KEY=... MSG91_FLOW_ID=... \
+  WHATSAPP_TOKEN=... WHATSAPP_PHONE_NUMBER_ID=... WHATSAPP_TEMPLATE=care_update \
+  TWILIO_ACCOUNT_SID=... TWILIO_AUTH_TOKEN=... TWILIO_FROM=+1...
+```
+
+Each provider is optional; without its keys those rows are marked "skipped". Then, in
+**Integrations → Cron**, add a job that calls the `notify` function every minute.
+The WhatsApp template `care_update` needs two body variables ({{1}} title, {{2}} details) and
+must be approved by Meta before it can be sent.
