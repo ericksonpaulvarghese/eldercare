@@ -12,10 +12,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     redirect(next && next.startsWith("/") && next !== "/" ? next : HOME_FOR_ROLE[account.profile.role]);
   }
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm">
+    <main className="flex min-h-screen p-4">
+      <div className="m-auto w-full max-w-sm">
         <h1 className="mb-4 flex justify-center">
-          <Image src="/brand/logo-stacked.png" alt={APP_NAME} width={560} height={437} priority className="h-auto w-56" />
+          <Image src="/brand/logo-stacked.png" alt={APP_NAME} width={224} height={175} priority data-testid="login-logo" className="h-auto w-56 max-w-full" style={{ width: 224, height: "auto" }} />
         </h1>
         <p className="mb-6 text-center text-sm text-slate-500">Sign in with your mobile number or email</p>
         {account.kind === "no_profile" && (
