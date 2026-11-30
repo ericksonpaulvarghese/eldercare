@@ -50,8 +50,8 @@ export default function Login() {
         </>
       ) : (
         <>
-          <Text style={s.muted}>Enter the 6-digit code sent to {sentTo}</Text>
-          <Field label="OTP" keyboardType="number-pad" autoComplete="sms-otp" maxLength={6} value={code}
+          <Text style={s.muted}>Enter the code sent to {sentTo}</Text>
+          <Field label="OTP" keyboardType="number-pad" autoComplete="sms-otp" maxLength={10} value={code}
             onChangeText={(t) => setCode(t.replace(/\D/g, ""))} style={{ letterSpacing: 8, textAlign: "center" }} />
           <Button title={busy ? "Checking..." : "Sign in"} onPress={verify} disabled={busy || code.length < 6} />
           <Button title="Use a different number" kind="secondary" onPress={() => { setSentTo(null); setCode(""); }} />

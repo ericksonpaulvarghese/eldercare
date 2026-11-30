@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {error === "link" && (
           <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
             That sign-in link didn&apos;t work. It may be old, already used, or opened in a different browser.
-            Ask for a new email and type the 6-digit code from it below instead.
+            Ask for a new email and type the code from it below instead.
           </p>
         )}
         <LoginForm next={next && next.startsWith("/") ? next : "/"} />
