@@ -5,8 +5,17 @@ const PUBLIC_PATHS = ["/login", "/auth", "/invite", "/api/razorpay/webhook"];
 
 /** Refreshes the Supabase session cookie and sends signed-out users to /login. */
 export async function updateSession(request: NextRequest) {
+  // A missing setting used to crash every page with a bare "Internal Server Error".
+  // Say which one is missing instead (names only, never values).
+  const missing = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"].filter((k) => !process.env[k]?.trim());
+  if (missing.length) {
+    return new NextResponse(
+      `Setup incomplete: add ${missing.join(" and ")} in the hosting settings (Vercel: Settings > Environment Variables), then redeploy.`,
+      { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
+    );
+  }
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!.trim(), process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim(), {
     cookies: {
       getAll() {
         return request.cookies.getAll();
