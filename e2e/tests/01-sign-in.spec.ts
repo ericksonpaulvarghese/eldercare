@@ -51,8 +51,48 @@ test.describe("Signing in", () => {
     await clearInbox();
     await requestEmailCode(page, "owner@e2e.test");
     await enterCode(page, "11112222");
-    await expect(page.getByText(/wrong or has expired/i)).toBeVisible();
+    await expect(page.getByText(/didn.t work/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: /send a new code/i })).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("pressing Enter and clicking Sign in together still signs in", async ({ page }) => {
+    await clearInbox();
+    const sentAt = Date.now() - 2000;
+    await requestEmailCode(page, "owner@e2e.test");
+    const code = codeIn((await latestEmail("owner@e2e.test", sentAt)).text);
+    const box = page.locator('input[autocomplete="one-time-code"]');
+    await box.fill(code);
+    await Promise.all([box.press("Enter"), page.click('button:has-text("Sign in")', { force: true })]);
+    await page.waitForURL(/\/admin/);
+    await expect(page.getByText(/didn.t work/i)).toHaveCount(0);
+  });
+
+  test("typing the code after the email's link was opened in the same browser carries on", async ({ page, context }) => {
+    await clearInbox();
+    const sentAt = Date.now() - 2000;
+    await requestEmailCode(page, "owner@e2e.test");
+    const mail = await latestEmail("owner@e2e.test", sentAt);
+    const other = await context.newPage();
+    await other.goto(linkIn(mail.text));
+    await other.waitForURL(/\/admin/);
+    await enterCode(page, codeIn(mail.text));
+    await page.waitForURL(/\/admin/);
+  });
+
+  test("only the newest email's code works, and the message says what to do", async ({ page }) => {
+    await clearInbox();
+    let sentAt = Date.now() - 2000;
+    await requestEmailCode(page, "owner@e2e.test");
+    const oldCode = codeIn((await latestEmail("owner@e2e.test", sentAt)).text);
+    sentAt = Date.now() - 500;
+    await requestEmailCode(page, "owner@e2e.test");
+    const newCode = codeIn((await latestEmail("owner@e2e.test", sentAt)).text);
+    expect(newCode).not.toBe(oldCode);
+    await enterCode(page, oldCode);
+    await expect(page.getByText(/only the code in the newest email works/i)).toBeVisible();
+    await enterCode(page, newCode);
+    await page.waitForURL(/\/admin/);
   });
 
   test("an old link that was already used explains what to do", async ({ page }) => {

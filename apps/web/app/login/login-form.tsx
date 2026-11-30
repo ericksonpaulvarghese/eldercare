@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toE164 } from "@eldercare/shared";
 import { createClient } from "@/lib/supabase/client";
@@ -25,6 +25,31 @@ export default function LoginForm({ next }: { next: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // One check at a time: pressing Enter and clicking Sign in together would use the code twice,
+  // and the second try would wrongly say the code is wrong.
+  const checking = useRef(false);
+
+  // A code works only once. If it was already used (a double submit, or the email's link opened in
+  // this browser), the person is in fact signed in: carry on instead of showing an error.
+  async function alreadySignedIn() {
+    const { data } = await createClient().auth.getSession();
+    return Boolean(data.session);
+  }
+
+  function finish() {
+    router.replace(next);
+    router.refresh();
+  }
+
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!sentAt) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [sentAt]);
+  const waitSecs = sentAt ? Math.max(0, 60 - Math.floor((now - sentAt) / 1000)) : 0;
+
   async function sendOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -40,16 +65,18 @@ export default function LoginForm({ next }: { next: string }) {
 
   async function verifyOtp(e: React.FormEvent) {
     e.preventDefault();
-    if (!sentTo) return;
+    if (!sentTo || checking.current) return;
+    checking.current = true;
     setError(null);
     setBusy(true);
     const { error } = await createClient().auth.verifyOtp({ phone: sentTo, token: code.trim(), type: "sms" });
+    if (error && (await alreadySignedIn())) return finish();
+    checking.current = false;
     setBusy(false);
     if (error) {
       return setError(/expired|invalid/i.test(error.message) ? "That OTP is wrong or has expired. Use the newest SMS, or send a new one." : error.message);
     }
-    router.replace(next);
-    router.refresh();
+    finish();
   }
 
   const [emailSent, setEmailSent] = useState(false);
@@ -75,22 +102,26 @@ export default function LoginForm({ next }: { next: string }) {
 
   async function verifyEmailCode(e: React.FormEvent) {
     e.preventDefault();
+    if (checking.current) return;
+    checking.current = true;
     setError(null);
     setBusy(true);
     const { error } = await createClient().auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    if (error && (await alreadySignedIn())) return finish();
+    checking.current = false;
     setBusy(false);
     if (error) {
+      setCode("");
       return setError(
         /expired|invalid/i.test(error.message)
-          ? "That code is wrong or has expired. Each new email replaces the old code, so use the newest email, or send a new one."
+          ? "That code didn't work. A code works only once, and only the code in the newest email works. Tap \"Send a new code\" below and use the code from that email."
           : error.message,
       );
     }
-    router.replace(next);
-    router.refresh();
+    finish();
   }
 
-  async function sendEmailLink(e: React.FormEvent) {
+  async function sendEmailLink(e: React.FormEvent | React.MouseEvent) {
     e.preventDefault();
     setError(null);
     setBusy(true);
@@ -102,6 +133,7 @@ export default function LoginForm({ next }: { next: string }) {
     if (error && !isTooSoon(error.message)) return setError(error.message);
     setEmailSent(true);
     setCode("");
+    if (!error) setSentAt(Date.now());
     setMessage(
       error
         ? tooSoonMessage(error.message, "email")
@@ -157,8 +189,11 @@ export default function LoginForm({ next }: { next: string }) {
           <input className="input text-center text-lg tracking-widest" inputMode="numeric" autoComplete="one-time-code"
             maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
           <button className="btn w-full" disabled={busy || code.length < 6}>{busy ? "Checking..." : "Sign in"}</button>
-          <button type="button" className="w-full text-sm text-slate-500 underline" onClick={() => { setEmailSent(false); setCode(""); setMessage(null); }}>
-            Use a different email or send again
+          <button type="button" className="btn-secondary w-full" disabled={busy || waitSecs > 0} onClick={sendEmailLink}>
+            {waitSecs > 0 ? `Send a new code (in ${waitSecs}s)` : "Send a new code"}
+          </button>
+          <button type="button" className="w-full text-sm text-slate-500 underline" onClick={() => { setEmailSent(false); setCode(""); setMessage(null); setError(null); }}>
+            Use a different email
           </button>
         </form>
       )}
