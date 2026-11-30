@@ -1,0 +1,51 @@
+# Setting up Supabase (Mumbai) for production
+
+You don't need this until the first pilot. Everything is developed and tested locally first.
+
+## 1. Create the project (about 5 minutes)
+
+1. Go to https://supabase.com and sign up (GitHub sign-in is easiest). The free plan is enough for the pilot.
+2. Click **New project**.
+   - Name: `eldercare`
+   - Database password: generate one and keep it in a password manager.
+   - Region: **South Asia (Mumbai)**. This keeps health data in India (DPDP Act).
+3. Wait for the project to finish setting up.
+
+## 2. What to share with the developer
+
+From **Project Settings → API** (or **Data API**):
+
+| Value | Where it goes | Secret? |
+| --- | --- | --- |
+| Project URL | `NEXT_PUBLIC_SUPABASE_URL` | No |
+| `anon` / publishable key | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No (safe in the browser) |
+| `service_role` / secret key | `SUPABASE_SERVICE_ROLE_KEY` on the server only | **Yes** |
+| Project reference (the id in the URL) | `supabase link --project-ref …` | No |
+
+Share the secret key only through the hosting provider's environment settings or a password
+manager, never in chat, email or git.
+
+## 3. Apply the schema
+
+```bash
+pnpm exec supabase login
+pnpm exec supabase link --project-ref <project-ref>
+pnpm exec supabase db push        # runs supabase/migrations
+```
+
+Then run `supabase/seed.sql` once in the SQL editor, and add the first admin:
+
+```sql
+insert into public.invitations (role, full_name, phone) values ('admin', 'Your name', '+91XXXXXXXXXX');
+```
+
+## 4. Phone sign-in (SMS)
+
+In **Authentication → Sign In / Providers → Phone**, enable phone sign-in and pick an SMS provider.
+For India, Indian DLT registration is required for SMS; MSG91 or Twilio Verify are the usual choices.
+For a small pilot, the team can use test OTP numbers or email sign-in while DLT is approved.
+
+## 5. Auth URLs
+
+In **Authentication → URL Configuration**, set the Site URL to the web app's address and add
+`https://<your-domain>/auth/callback` to the redirect URLs.

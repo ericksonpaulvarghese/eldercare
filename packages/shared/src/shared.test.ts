@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { ageFrom, distanceMetres, evaluateVitals, formatInZone, toE164, worstSeverity } from "./index";
+
+describe("toE164", () => {
+  it("treats 10 digits as Indian", () => expect(toE164("98470 12345")).toBe("+919847012345"));
+  it("keeps international numbers", () => expect(toE164("+971 50 123 4567")).toBe("+971501234567"));
+  it("handles 00 prefix", () => expect(toE164("0044 7700 900123")).toBe("+447700900123"));
+  it("handles leading 0", () => expect(toE164("09847012345")).toBe("+919847012345"));
+  it("rejects junk", () => expect(toE164("123")).toBeNull());
+});
+
+describe("evaluateVitals", () => {
+  it("passes normal readings", () => {
+    expect(evaluateVitals({ bp_systolic: 128, bp_diastolic: 82, pulse: 76, spo2: 97 })).toEqual([]);
+  });
+  it("flags watch and urgent", () => {
+    const flags = evaluateVitals({ bp_systolic: 160, spo2: 88 });
+    expect(flags).toEqual([
+      { key: "bp_systolic", value: 160, severity: "watch", direction: "high" },
+      { key: "spo2", value: 88, severity: "urgent", direction: "low" },
+    ]);
+    expect(worstSeverity(flags)).toBe("urgent");
+  });
+  it("uses the client's custom range", () => {
+    expect(evaluateVitals({ blood_sugar: 230 }, { blood_sugar: { max: 250 } })).toEqual([]);
+  });
+  it("ignores missing values", () => expect(evaluateVitals({ pulse: null })).toEqual([]));
+});
+
+describe("distanceMetres", () => {
+  it("is about 111 km per degree of latitude", () => {
+    expect(distanceMetres(9.9, 76.3, 10.9, 76.3)).toBeGreaterThan(110000);
+  });
+  it("detects within 200 m", () => {
+    expect(distanceMetres(9.9312, 76.2673, 9.9322, 76.2673)).toBeLessThan(200);
+  });
+});
+
+describe("time", () => {
+  it("formats in a family member's zone", () => {
+    expect(formatInZone("2026-11-30T04:30:00Z", "Asia/Dubai", { timeStyle: "short", dateStyle: undefined })).toMatch(/8:30/);
+  });
+  it("computes age", () => expect(ageFrom("1950-12-01", new Date("2026-11-30"))).toBe(75));
+});

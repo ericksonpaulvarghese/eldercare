@@ -1,0 +1,115 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toE164 } from "@eldercare/shared";
+import { createClient } from "@/lib/supabase/client";
+
+type Mode = "phone" | "email";
+
+export default function LoginForm({ next }: { next: string }) {
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>("phone");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function sendOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const e164 = toE164(phone);
+    if (!e164) return setError("Enter a valid mobile number, with country code if outside India (e.g. +971...).");
+    setBusy(true);
+    const { error } = await createClient().auth.signInWithOtp({ phone: e164 });
+    setBusy(false);
+    if (error) return setError(error.message);
+    setSentTo(e164);
+  }
+
+  async function verifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sentTo) return;
+    setError(null);
+    setBusy(true);
+    const { error } = await createClient().auth.verifyOtp({ phone: sentTo, token: code.trim(), type: "sms" });
+    setBusy(false);
+    if (error) return setError(error.message);
+    router.replace(next);
+    router.refresh();
+  }
+
+  async function sendEmailLink(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    const { error } = await createClient().auth.signInWithOtp({
+      email: email.trim(),
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+    });
+    setBusy(false);
+    if (error) return setError(error.message);
+    setMessage(`We sent a sign-in link to ${email.trim()}. Open it on this device.`);
+  }
+
+  return (
+    <div className="card">
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-sm">
+        {(["phone", "email"] as Mode[]).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => {
+              setMode(m);
+              setError(null);
+              setMessage(null);
+            }}
+            className={`rounded-md py-1.5 font-medium ${mode === m ? "bg-white shadow-sm" : "text-slate-500"}`}
+          >
+            {m === "phone" ? "Mobile OTP" : "Email link"}
+          </button>
+        ))}
+      </div>
+
+      {mode === "phone" && !sentTo && (
+        <form onSubmit={sendOtp} className="space-y-4">
+          <div>
+            <label className="label" htmlFor="phone">Mobile number</label>
+            <input id="phone" className="input" inputMode="tel" autoComplete="tel" placeholder="98470 12345 or +971 50 123 4567"
+              value={phone} onChange={(e) => setPhone(e.target.value)} required />
+          </div>
+          <button className="btn w-full" disabled={busy}>{busy ? "Sending..." : "Send OTP"}</button>
+        </form>
+      )}
+
+      {mode === "phone" && sentTo && (
+        <form onSubmit={verifyOtp} className="space-y-4">
+          <p className="text-sm text-slate-600">Enter the 6-digit code sent to {sentTo}. It expires in 5 minutes.</p>
+          <input className="input text-center text-lg tracking-widest" inputMode="numeric" autoComplete="one-time-code"
+            maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
+          <button className="btn w-full" disabled={busy || code.length < 6}>{busy ? "Checking..." : "Sign in"}</button>
+          <button type="button" className="w-full text-sm text-slate-500 underline" onClick={() => { setSentTo(null); setCode(""); }}>
+            Use a different number
+          </button>
+        </form>
+      )}
+
+      {mode === "email" && (
+        <form onSubmit={sendEmailLink} className="space-y-4">
+          <div>
+            <label className="label" htmlFor="email">Email</label>
+            <input id="email" type="email" className="input" autoComplete="email" value={email}
+              onChange={(e) => setEmail(e.target.value)} required />
+          </div>
+          <button className="btn w-full" disabled={busy}>{busy ? "Sending..." : "Email me a sign-in link"}</button>
+        </form>
+      )}
+
+      {message && <p className="mt-4 rounded-lg bg-brand-50 p-3 text-sm text-brand-700">{message}</p>}
+      {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}
