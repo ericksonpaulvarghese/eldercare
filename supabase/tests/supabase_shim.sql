@@ -29,7 +29,7 @@ alter table storage.objects enable row level security;
 
 grant usage on schema public, auth, storage to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated;
-alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant usage, select on sequences to anon, authenticated, service_role;
+-- New hosted Supabase projects do NOT grant table access to the API roles automatically, so neither
+-- does this shim. The migrations must grant what the app needs (see 20261130000011_table_grants.sql).
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 grant select, insert, update, delete on storage.objects to authenticated;

@@ -1,13 +1,29 @@
+import { redirect } from "next/navigation";
 import { APP_NAME } from "@/lib/brand";
+import { getAccount, HOME_FOR_ROLE } from "@/lib/auth";
 import LoginForm from "./login-form";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;
+  const account = await getAccount();
+  // Already signed in with a working account: go straight in instead of showing the form again.
+  if (account.kind === "ok" && account.profile.is_active) {
+    redirect(next && next.startsWith("/") && next !== "/" ? next : HOME_FOR_ROLE[account.profile.role]);
+  }
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <h1 className="mb-1 text-center text-2xl font-semibold text-brand-700">{APP_NAME}</h1>
         <p className="mb-6 text-center text-sm text-slate-500">Sign in with your mobile number or email</p>
+        {account.kind === "no_profile" && (
+          <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+            <p className="font-medium">You are signed in as {account.email ?? account.phone}, but this account can&apos;t be opened.</p>
+            <p className="mt-1">{account.reason}</p>
+            <form action="/auth/signout" method="post" className="mt-2">
+              <button className="underline">Sign out and try another account</button>
+            </form>
+          </div>
+        )}
         {error === "inactive" && (
           <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
             Your account is not active. Please contact the care team.

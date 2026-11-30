@@ -1,0 +1,132 @@
+import { expect, test } from "@playwright/test";
+import { admin, clearInbox, codeIn, enterCode, latestEmail, linkIn, requestEmailCode, signInWithPhone, watchErrors } from "../helpers";
+import { PHONES } from "../env";
+
+test.describe("Signing in", () => {
+  test("a signed-out visitor is sent to the sign-in page", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/login\?next=%2Fadmin|\/login/);
+    await expect(page.getByRole("button", { name: "Send OTP" })).toBeVisible();
+  });
+
+  test("owner signs in with the code from the email (8 digits), stays signed in, and signs out", async ({ page }) => {
+    const errors = watchErrors(page);
+    await clearInbox();
+    const sentAt = Date.now() - 2000;
+    await requestEmailCode(page, "owner@e2e.test");
+    const mail = await latestEmail("owner@e2e.test", sentAt);
+    expect(mail.subject).toContain("ZELFX Evergreen");
+    const code = codeIn(mail.text);
+    expect(code, `email body: ${mail.text.slice(0, 300)}`).toMatch(/^\d{8}$/);
+    await enterCode(page, code);
+    await page.waitForURL(/\/admin/);
+    await expect(page.getByText("Owner Erickson").first()).toBeVisible();
+
+    // Coming back to the sign-in page goes straight in.
+    await page.goto("/login");
+    await expect(page).toHaveURL(/\/admin/);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/admin/);
+
+    await page.getByRole("button", { name: /sign out/i }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/login/);
+    expect(errors).toEqual([]);
+  });
+
+  test("owner signs in by opening the link in the email", async ({ page }) => {
+    await clearInbox();
+    const sentAt = Date.now() - 2000;
+    await requestEmailCode(page, "owner@e2e.test");
+    const link = linkIn((await latestEmail("owner@e2e.test", sentAt)).text);
+    expect(link).not.toBe("");
+    await page.goto(link);
+    await page.waitForURL(/\/admin/);
+  });
+
+  test("a wrong code says so and stays on the sign-in page", async ({ page }) => {
+    await clearInbox();
+    await requestEmailCode(page, "owner@e2e.test");
+    await enterCode(page, "11112222");
+    await expect(page.getByText(/wrong or has expired/i)).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("an old link that was already used explains what to do", async ({ page }) => {
+    await clearInbox();
+    const sentAt = Date.now() - 2000;
+    await requestEmailCode(page, "owner@e2e.test");
+    const link = linkIn((await latestEmail("owner@e2e.test", sentAt)).text);
+    await page.goto(link);
+    await page.waitForURL(/\/admin/);
+    await page.getByRole("button", { name: /sign out/i }).click();
+    await page.goto(link);
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText(/didn.t work|expired|invalid/i).first()).toBeVisible();
+  });
+
+  test("an account whose profile went missing is repaired on sign-in", async ({ page }) => {
+    const db = admin();
+    await db.from("invitations").insert({ role: "doctor", full_name: "Dr. Stuck", email: "stuck@e2e.test" });
+    const { data: created, error } = await db.auth.admin.createUser({ email: "stuck@e2e.test", email_confirm: true });
+    expect(error).toBeNull();
+    // Simulate a login made before the database was reset: no profile, invite still pending.
+    await db.from("profiles").delete().eq("id", created.user!.id);
+    await db.from("invitations").update({ status: "pending", accepted_by: null, accepted_at: null }).eq("email", "stuck@e2e.test");
+
+    await clearInbox();
+    const sentAt = Date.now() - 2000;
+    await requestEmailCode(page, "stuck@e2e.test");
+    await enterCode(page, codeIn((await latestEmail("stuck@e2e.test", sentAt)).text));
+    await page.waitForURL(/\/doctor/);
+    const { data: profile } = await db.from("profiles").select("role").eq("id", created.user!.id).single();
+    expect(profile?.role).toBe("doctor");
+  });
+
+  test("someone who was never invited gets a family account with a clear note, not a loop", async ({ page }) => {
+    await clearInbox();
+    const sentAt = Date.now() - 2000;
+    await requestEmailCode(page, "stranger@e2e.test");
+    await enterCode(page, codeIn((await latestEmail("stranger@e2e.test", sentAt)).text));
+    await page.waitForURL(/\/family/);
+    await expect(page.getByText(/isn.t linked to a parent yet/i)).toBeVisible();
+    await page.goto("/admin");
+    await expect(page).not.toHaveURL(/\/admin/);
+  });
+
+  test("a switched-off account is told it is not active", async ({ page }) => {
+    const db = admin();
+    await db.from("invitations").insert({ role: "nurse", full_name: "Former Nurse", email: "former@e2e.test" });
+    const { data: created } = await db.auth.admin.createUser({ email: "former@e2e.test", email_confirm: true });
+    await db.from("profiles").update({ is_active: false }).eq("id", created.user!.id);
+    await clearInbox();
+    const sentAt = Date.now() - 2000;
+    await requestEmailCode(page, "former@e2e.test");
+    await enterCode(page, codeIn((await latestEmail("former@e2e.test", sentAt)).text));
+    await expect(page.getByText(/not active/i)).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("phone sign-in with OTP works for the owner and keeps the page asked for", async ({ page }) => {
+    await page.goto("/admin/plans");
+    await expect(page).toHaveURL(/\/login/);
+    await page.fill("#phone", PHONES.admin.replace("+91", ""));
+    await page.click('button:has-text("Send OTP")');
+    await enterCode(page, "123456");
+    await page.waitForURL(/\/admin\/plans/);
+  });
+
+  test("a wrong phone OTP says so", async ({ page }) => {
+    await page.goto("/login");
+    await page.fill("#phone", PHONES.admin);
+    await page.click('button:has-text("Send OTP")');
+    await enterCode(page, "654321");
+    await expect(page.locator(".card")).toContainText(/wrong|invalid|expired/i);
+    await expect(page).toHaveURL(/\/login/);
+  });
+});
+
+void signInWithPhone;

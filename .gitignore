@@ -17,3 +17,6 @@ next-env.d.ts
 expo-env.d.ts
 apps/nurse/android/
 apps/nurse/ios/
+supabase/signing_keys.json
+e2e/test-results/
+e2e/playwright-report/
