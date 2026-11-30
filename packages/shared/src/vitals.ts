@@ -13,6 +13,12 @@ export const DEFAULT_VITAL_RANGES: Required<VitalRanges> = {
   temperature_c: { min: 35.5, max: 37.8, urgentMin: 35, urgentMax: 39 },
 };
 
+/**
+ * Fasting blood sugar is judged on a tighter range than a random reading. PLACEHOLDER for the
+ * doctor to confirm. Kept identical to public.fasting_sugar_range() in the database.
+ */
+export const FASTING_SUGAR_RANGE: Range = { min: 70, max: 130, urgentMin: 60, urgentMax: 300 };
+
 export const VITAL_LABELS: Record<VitalKey, string> = {
   bp_systolic: "BP systolic",
   bp_diastolic: "BP diastolic",
@@ -42,9 +48,9 @@ export function evaluateVitals(reading: VitalsReading, custom?: VitalRanges | nu
   const ranges = mergeRanges(custom);
   const flags: VitalFlag[] = [];
   for (const key of Object.keys(ranges) as VitalKey[]) {
-    const value = reading[key];
+    const value = reading[key] as number | null | undefined;
     if (value === null || value === undefined || Number.isNaN(value)) continue;
-    const r = ranges[key];
+    const r = key === "blood_sugar" && reading.blood_sugar_fasting ? FASTING_SUGAR_RANGE : ranges[key];
     if (r.urgentMin !== undefined && value < r.urgentMin) flags.push({ key, value, severity: "urgent", direction: "low" });
     else if (r.urgentMax !== undefined && value > r.urgentMax) flags.push({ key, value, severity: "urgent", direction: "high" });
     else if (r.min !== undefined && value < r.min) flags.push({ key, value, severity: "watch", direction: "low" });

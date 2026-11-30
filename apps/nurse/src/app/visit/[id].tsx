@@ -80,7 +80,7 @@ export default function VisitScreen() {
 
   const update = useCallback((fn: (d: VisitDraft) => VisitDraft) => setDraft((d) => (d ? fn(d) : d)), []);
 
-  const flags = useMemo(() => (draft ? evaluateVitals(vitalsNumbers(draft), visit?.vital_ranges) : []), [draft, visit]);
+  const flags = useMemo(() => (draft ? evaluateVitals({ ...vitalsNumbers(draft), blood_sugar_fasting: draft.vitals.blood_sugar_fasting }, visit?.vital_ranges) : []), [draft, visit]);
   const flagFor = (k: string) => flags.find((f) => f.key === (k as VitalKey));
 
   if (!visit || !draft) {

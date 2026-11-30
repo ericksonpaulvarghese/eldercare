@@ -45,7 +45,7 @@ describe("time", () => {
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_VITAL_RANGES } from "./vitals";
+import { DEFAULT_VITAL_RANGES, FASTING_SUGAR_RANGE, evaluateVitals as evaluate } from "./vitals";
 
 describe("vital ranges parity", () => {
   it("matches public.default_vital_ranges() in the database", () => {
@@ -55,5 +55,19 @@ describe("vital ranges parity", () => {
     );
     const json = sql.match(/select '(\{[\s\S]*?\})'::jsonb/)![1];
     expect(JSON.parse(json)).toEqual(DEFAULT_VITAL_RANGES);
+  });
+  it("matches public.fasting_sugar_range() in the database", () => {
+    const sql = readFileSync(
+      fileURLToPath(new URL("../../../supabase/migrations/20261130000008_fasting_sugar.sql", import.meta.url)),
+      "utf8",
+    );
+    const json = sql.match(/select '(\{[^']*\})'::jsonb/)![1];
+    expect(JSON.parse(json)).toEqual(FASTING_SUGAR_RANGE);
+  });
+  it("checks a fasting sugar reading against the fasting range", () => {
+    expect(evaluate({ blood_sugar: 182 })).toEqual([]);
+    expect(evaluate({ blood_sugar: 182, blood_sugar_fasting: true })).toEqual([
+      { key: "blood_sugar", value: 182, severity: "watch", direction: "high" },
+    ]);
   });
 });

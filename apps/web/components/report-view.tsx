@@ -42,7 +42,8 @@ export default async function ReportView({ clientId, clientName, month, summary:
   to.setMonth(to.getMonth() + 1);
   const { data: vit } = await supabase.from("vitals").select("recorded_at, bp_systolic, bp_diastolic, blood_sugar")
     .eq("client_id", clientId).gte("recorded_at", from.toISOString()).lt("recorded_at", to.toISOString()).order("recorded_at");
-  const days = Math.max(1, Math.ceil((Math.min(Date.now(), to.getTime()) - from.getTime()) / 86400000));
+  const chartEnd = Math.min(Date.now(), to.getTime());
+  const days = Math.max(1, Math.ceil((chartEnd - from.getTime()) / 86400000));
   const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" }).format(from);
   const wt = s.vitals.weight_kg;
 
@@ -83,7 +84,7 @@ export default async function ReportView({ clientId, clientName, month, summary:
       </section>
 
       {(vit ?? []).length > 0 && (
-        <TrendChart title="Blood pressure this month" unit="mmHg" days={days} timeZone={timeZone}
+        <TrendChart title="Blood pressure this month" unit="mmHg" days={days} timeZone={timeZone} now={chartEnd}
           series={[
             { name: "Systolic", color: "#257de0", points: (vit ?? []).filter((v) => v.bp_systolic).map((v) => ({ t: v.recorded_at, v: v.bp_systolic! })) },
             { name: "Diastolic", color: "#f47230", points: (vit ?? []).filter((v) => v.bp_diastolic).map((v) => ({ t: v.recorded_at, v: v.bp_diastolic! })) },

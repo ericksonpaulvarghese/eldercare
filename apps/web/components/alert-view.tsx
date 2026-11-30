@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/app-shell";
 import { formatInZone } from "@eldercare/shared";
 
 export interface AlertRow {
@@ -33,11 +32,16 @@ export function SeverityBadge({ severity }: { severity: string }) {
   );
 }
 
+const ALERT_STATUS: Record<AlertRow["status"], { label: string; style: string }> = {
+  open: { label: "Open", style: "bg-amber-100 text-amber-800" },
+  acknowledged: { label: "Seen", style: "bg-sky-100 text-sky-800" },
+  handled: { label: "Handled", style: "bg-green-100 text-green-800" },
+};
+
 export function AlertStatus({ a }: { a: Pick<AlertRow, "status" | "escalated_at"> }) {
   return (
     <span className="flex items-center gap-1">
-      <StatusBadge status={a.status === "open" ? "pending" : a.status === "handled" ? "accepted" : "active"} />
-      <span className="text-xs text-slate-500">{a.status}</span>
+      <span className={`badge ${ALERT_STATUS[a.status].style}`}>{ALERT_STATUS[a.status].label}</span>
       {a.escalated_at && a.status !== "handled" && <span className="badge bg-red-100 text-red-700">escalated</span>}
     </span>
   );
