@@ -13,6 +13,7 @@ import {
   worstSeverity,
   type VitalKey,
 } from "@eldercare/shared";
+import EmergencyPanel from "@/components/emergency";
 import { Banner, Button, Card, Field, H2, colors, s } from "@/components/ui";
 import { findVisit, loadMedicines } from "@/lib/data";
 import { enqueue, getDraft, saveDraft } from "@/lib/local";
@@ -52,6 +53,7 @@ export default function VisitScreen() {
   const [locating, setLocating] = useState(false);
   const [farReason, setFarReason] = useState("");
   const [pendingFar, setPendingFar] = useState<{ lat: number; lng: number; distanceM: number } | null>(null);
+  const [showEmergency, setShowEmergency] = useState(false);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -173,11 +175,14 @@ export default function VisitScreen() {
         <View style={s.row}>
           <Button title="Directions" kind="secondary" style={{ flex: 1 }}
             onPress={() => Linking.openURL(googleMapsLink(visit.latitude, visit.longitude, visit.address_line))} />
-          {visit.ambulance_phone && (
-            <Button title="Ambulance" kind="danger" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${visit.ambulance_phone}`)} />
-          )}
+          <Button title="Emergency" kind="danger" style={{ flex: 1 }} onPress={() => setShowEmergency((v) => !v)} />
         </View>
       </Card>
+
+      {showEmergency && (
+        <EmergencyPanel clientId={visit.client_id} ambulance={visit.ambulance_phone}
+          hospital={visit.nearest_hospital} hospitalPhone={visit.nearest_hospital_phone} />
+      )}
 
       {!checkedIn && !pendingFar && (
         <Button title={locating ? "Getting location..." : "Check in"} onPress={checkIn} disabled={locating} />
