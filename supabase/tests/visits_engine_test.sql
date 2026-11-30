@@ -22,6 +22,8 @@ select pg_temp.expect((select count(*) from public.evaluate_vitals('{"bp_systoli
   'normal vitals raise nothing');
 select pg_temp.expect((select severity from public.evaluate_vitals('{"bp_systolic":160}')) = 'watch', 'BP 160 is watch');
 select pg_temp.expect((select severity from public.evaluate_vitals('{"spo2":88}')) = 'urgent', 'SpO2 88 is urgent');
+select pg_temp.expect((select count(*) from public.evaluate_vitals('{"blood_sugar":182}')) = 0, 'random sugar 182 is fine');
+select pg_temp.expect((select severity from public.evaluate_vitals('{"blood_sugar":182,"blood_sugar_fasting":true}')) = 'watch', 'fasting sugar 182 is watch');
 select pg_temp.expect((select count(*) from public.evaluate_vitals('{"blood_sugar":230}', '{"blood_sugar":{"max":250}}')) = 0,
   'custom range overrides default');
 select pg_temp.expect((select direction from public.evaluate_vitals('{"temperature_c":34.5}')) = 'low', 'low temperature flagged low');

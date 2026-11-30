@@ -30,6 +30,10 @@ insert into auth.users (id, phone) values
   ('a0000000-0000-0000-0000-000000000009', '971500000009');  -- unrelated family
 update public.clients set primary_nurse_id = 'a0000000-0000-0000-0000-000000000002' where id = 'c0000000-0000-0000-0000-000000000001';
 insert into public.client_doctors values ('c0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000004');
+select pg_temp.expect((select timezone from public.profiles where id = 'a0000000-0000-0000-0000-000000000005') = 'Asia/Dubai',
+  'a family member with a +971 number starts in Dubai time');
+select pg_temp.expect((select timezone from public.profiles where id = 'a0000000-0000-0000-0000-000000000002') = 'Asia/Kolkata',
+  'a Kochi nurse stays in India time');
 
 -- Watch alert: admin + family, not doctor
 insert into public.alerts (id, client_id, kind, severity, title) values

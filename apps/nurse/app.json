@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "CareBridge Nurse",
-    "slug": "carebridge-nurse",
+    "name": "ZELFX Evergreen Nurse",
+    "slug": "zelfx-evergreen-nurse",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.carebridge.nurse"
+      "bundleIdentifier": "com.zelfx.evergreen.nurse"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.carebridge.nurse",
+      "package": "com.zelfx.evergreen.nurse",
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
@@ -44,7 +44,7 @@
         }
       ]
     ],
-    "scheme": "carebridge-nurse",
+    "scheme": "zelfx-evergreen-nurse",
     "extra": {
       "supabaseUrl": "",
       "supabaseAnonKey": ""

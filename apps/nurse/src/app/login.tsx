@@ -40,7 +40,7 @@ export default function Login() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[s.screen, { justifyContent: "center", padding: 24, gap: 16 }]}>
       <View style={{ gap: 4, marginBottom: 8 }}>
-        <Text style={{ fontSize: 26, fontWeight: "700", color: colors.brandDark }}>CareBridge Nurse</Text>
+        <Text style={{ fontSize: 26, fontWeight: "700", color: colors.brandDark }}>ZELFX Evergreen Nurse</Text>
         <Text style={s.muted}>Sign in with your mobile number</Text>
       </View>
       {!sentTo ? (

@@ -1,6 +1,12 @@
+"use client";
+
 // Small line chart for vitals trends (US-25). Plain SVG, rendered on the server.
 // One measure per chart (no dual axes); 2px lines, 8px markers with hover tooltips,
 // a shaded normal-range band, direct labels on the last point, and a legend for 2+ series.
+// The SVG is drawn at the width it is shown at (measured in the browser), so text and
+// markers stay the same size on a phone and on a wide screen instead of scaling.
+
+import { useEffect, useRef, useState } from "react";
 
 export interface Series {
   name: string;
@@ -8,20 +14,31 @@ export interface Series {
   points: { t: string; v: number }[];
 }
 
-const W = 640;
+const DEFAULT_W = 640;
 const H = 220;
 const PAD = { l: 40, r: 56, t: 12, b: 26 };
 
-export default function TrendChart({ title, unit, series, band, timeZone, days }: {
+export default function TrendChart({ title, unit, series, band, timeZone, days, now }: {
   title: string;
   unit: string;
   series: Series[];
   band?: { min?: number; max?: number };
   timeZone: string;
   days: number;
+  /** End of the time axis. Pass it from the server so the browser draws the same chart. */
+  now?: number;
 }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(DEFAULT_W);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const all = series.flatMap((s) => s.points);
-  const end = Date.now();
+  const end = now ?? Date.now();
   const start = end - days * 86400000;
   if (!all.length) {
     return (
@@ -59,7 +76,8 @@ export default function TrendChart({ title, unit, series, band, timeZone, days }
           </span>
         )}
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`${title} trend`}>
+      <div ref={frame} className="w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="block" role="img" aria-label={`${title} trend`}>
         {band && (band.min !== undefined || band.max !== undefined) && (
           <rect
             x={PAD.l}
@@ -104,6 +122,7 @@ export default function TrendChart({ title, unit, series, band, timeZone, days }
           );
         })}
       </svg>
+      </div>
       <details className="mt-2 text-xs text-slate-600">
         <summary className="cursor-pointer">Show as table</summary>
         <table className="mt-2 w-full text-left">

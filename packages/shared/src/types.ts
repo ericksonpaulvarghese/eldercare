@@ -92,4 +92,7 @@ export interface Range {
 
 export type VitalRanges = Partial<Record<VitalKey, Range>>;
 
-export type VitalsReading = Partial<Record<VitalKey | "weight_kg", number | null>>;
+export type VitalsReading = Partial<Record<VitalKey | "weight_kg", number | null>> & {
+  /** True when the sugar reading was taken fasting; it is then checked against the fasting range. */
+  blood_sugar_fasting?: boolean | null;
+};
