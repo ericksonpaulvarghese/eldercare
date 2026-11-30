@@ -1,8 +1,8 @@
 import { APP_NAME } from "@/lib/brand";
+import { siteUrl } from "@/lib/site";
 
 export function inviteUrl(token: string): string {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  return `${base.replace(/\/$/, "")}/invite/${token}`;
+  return `${siteUrl()}/invite/${token}`;
 }
 
 /** One-tap WhatsApp share (US-03). Opens WhatsApp with the message ready to send. */
