@@ -196,7 +196,7 @@
     // JWT issuer URL. If not set, defaults to auth.external_url.
     // "jwt_issuer": "",
     // Path to JWT signing key (ES256, like hosted projects). DO NOT commit it: create it with
-    // `pnpm exec supabase gen signing-key --algorithm ES256 > supabase/signing_keys.json` (gitignored).
+    // `echo '[]' > supabase/signing_keys.json && pnpm exec supabase gen signing-key --algorithm ES256 --append` (gitignored).
     "signing_keys_path": "./signing_keys.json",
     // If disabled, the refresh token will never expire.
     "enable_refresh_token_rotation": true,

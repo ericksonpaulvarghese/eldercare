@@ -8,7 +8,7 @@ messages, doctor advice, monthly report, invoice and Razorpay payment, and role 
 Run locally:
 
 ```bash
-pnpm exec supabase gen signing-key --algorithm ES256  # once; save as a JSON array in supabase/signing_keys.json
+echo '[]' > supabase/signing_keys.json && pnpm exec supabase gen signing-key --algorithm ES256 --append  # once
 pnpm exec supabase start
 pnpm exec supabase db reset          # the tests expect a fresh database
 pnpm --filter web build

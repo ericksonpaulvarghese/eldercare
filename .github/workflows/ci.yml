@@ -73,11 +73,15 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
       - name: Start local Supabase (ES256 keys like hosted projects)
         run: |
-          pnpm exec supabase gen signing-key --algorithm ES256 2>/dev/null | python3 -c "import json,sys; json.dump([json.load(sys.stdin)], open('supabase/signing_keys.json','w'))"
-          pnpm exec supabase start -x studio,imgproxy,vector,logflare,realtime,edge-runtime,postgres-meta,supavisor
-          eval "$(pnpm exec supabase status -o env 2>/dev/null | grep -E '^(API_URL|PUBLISHABLE_KEY|SECRET_KEY)=')"
+          echo '[]' > supabase/signing_keys.json
+          supabase gen signing-key --algorithm ES256 --append < /dev/null
+          supabase start -x studio,imgproxy,vector,logflare,realtime,edge-runtime,postgres-meta,supavisor
+          eval "$(supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY|SECRET_KEY)=')"
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$PUBLISHABLE_KEY"
