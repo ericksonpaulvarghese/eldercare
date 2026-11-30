@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createPaymentLink, razorpayConfigured } from "@/lib/razorpay";
 import { createClient } from "@/lib/supabase/server";
+import { siteUrl } from "@/lib/site";
 
-const SITE = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+const SITE = siteUrl;
 
 export async function raiseInvoicesAction(fd: FormData) {
   await requireRole("admin");
