@@ -1,0 +1,70 @@
+import type { VisitDraft } from "./types";
+
+const VITAL_INTS = ["bp_systolic", "bp_diastolic", "pulse", "spo2"] as const;
+const VITAL_DECIMALS = ["blood_sugar", "temperature_c", "weight_kg"] as const;
+
+function num(v: string | undefined): number | undefined {
+  if (v === undefined || v.trim() === "") return undefined;
+  const n = Number(v.replace(",", "."));
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** Numeric vitals from the form (blank fields left out). */
+export function vitalsNumbers(d: VisitDraft): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of [...VITAL_INTS, ...VITAL_DECIMALS]) {
+    const n = num(d.vitals[k]);
+    if (n !== undefined) out[k] = VITAL_INTS.includes(k as (typeof VITAL_INTS)[number]) ? Math.round(n) : n;
+  }
+  return out;
+}
+
+/** Builds the payload for the submit_visit database function. Safe to send more than once. */
+export function buildSubmitPayload(d: VisitDraft) {
+  const payload: Record<string, unknown> = { visit_id: d.visitId };
+  if (d.checkIn) {
+    payload.check_in = {
+      at: d.checkIn.at,
+      lat: d.checkIn.lat,
+      lng: d.checkIn.lng,
+      distance_m: d.checkIn.distanceM,
+      reason: d.checkIn.reason ?? "",
+    };
+  }
+  const v = vitalsNumbers(d);
+  if (Object.keys(v).length) {
+    payload.vitals = {
+      ref: `${d.visitId}:vitals`,
+      recorded_at: d.vitalsRecordedAt ?? d.checkIn?.at,
+      ...v,
+      ...(d.vitals.blood_sugar_fasting !== undefined ? { blood_sugar_fasting: d.vitals.blood_sugar_fasting } : {}),
+    };
+  }
+  const meds = Object.entries(d.medicines)
+    .filter(([, m]) => m.status)
+    .map(([id, m]) => {
+      const remaining = num(m.remaining);
+      return { medicine_id: id, status: m.status, ...(remaining !== undefined ? { remaining_count: Math.round(remaining) } : {}) };
+    });
+  if (meds.length) payload.medicines = meds;
+  if (d.notes.trim()) payload.notes = d.notes.trim();
+  if (d.summary.trim()) payload.nurse_summary = d.summary.trim();
+  if (d.checkOutAt) payload.check_out = { at: d.checkOutAt };
+  return payload;
+}
+
+/** Visits in route order: nearest first from where the nurse is, else by time (US-09). */
+export function routeOrder<T extends { scheduled_at: string; latitude: number | null; longitude: number | null; status: string }>(
+  visits: T[],
+  here: { lat: number; lng: number } | null,
+  distance: (a: number, b: number, c: number, d: number) => number,
+): T[] {
+  const done = (s: string) => s === "completed" || s === "missed" || s === "cancelled";
+  return [...visits].sort((a, b) => {
+    if (done(a.status) !== done(b.status)) return done(a.status) ? 1 : -1;
+    if (here && a.latitude !== null && a.longitude !== null && b.latitude !== null && b.longitude !== null) {
+      return distance(here.lat, here.lng, a.latitude, a.longitude) - distance(here.lat, here.lng, b.latitude, b.longitude);
+    }
+    return a.scheduled_at.localeCompare(b.scheduled_at);
+  });
+}

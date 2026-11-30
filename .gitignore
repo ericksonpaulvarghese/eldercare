@@ -13,3 +13,7 @@ supabase/.temp/
 supabase/.branches/
 next-env.d.ts
 *.tsbuildinfo
+.expo/
+expo-env.d.ts
+apps/nurse/android/
+apps/nurse/ios/

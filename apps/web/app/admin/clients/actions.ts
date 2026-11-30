@@ -74,8 +74,13 @@ export async function setStatusAction(id: string, status: "draft" | "active" | "
   }
   const { error } = await supabase.from("clients").update({ status }).eq("id", id);
   if (error) back(id, { error: error.message });
+  let extra = "";
+  if (status === "active") {
+    const { data: n } = await supabase.rpc("generate_visits", { p_client: id, p_weeks: 4 });
+    extra = n ? ` ${n} visit(s) scheduled for the next 4 weeks.` : " Add a plan to schedule visits.";
+  }
   revalidatePath(`/admin/clients/${id}`);
-  back(id, { ok: `Client is now ${status}.` });
+  back(id, { ok: `Client is now ${status}.${extra}` });
 }
 
 // US-07: assign a primary nurse; going over the cap shows a warning but is allowed.
@@ -210,4 +215,96 @@ export async function removeDoctorAction(id: string, doctorId: string) {
   await supabase.from("client_doctors").delete().eq("client_id", id).eq("doctor_id", doctorId);
   revalidatePath(`/admin/clients/${id}`);
   back(id, { ok: "Doctor removed." });
+}
+
+// ---------------------------------------------------------------------------
+// Schedule (US-08)
+// ---------------------------------------------------------------------------
+export async function generateScheduleAction(id: string) {
+  await requireRole("admin");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("generate_visits", { p_client: id, p_weeks: 4 });
+  if (error) back(id, { error: error.message });
+  revalidatePath(`/admin/clients/${id}`);
+  back(id, data ? { ok: `${data} visit(s) scheduled for the next 4 weeks.` } : { warn: "No new visits. The client needs to be active with a plan, or the schedule is already full." });
+}
+
+/** "2026-12-03" + "10:30" in IST → ISO timestamp. */
+function istToIso(date: string, time: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
+  return new Date(`${date}T${time}:00+05:30`).toISOString();
+}
+
+export async function addExtraVisitAction(id: string, fd: FormData) {
+  await requireRole("admin");
+  const at = istToIso(String(fd.get("date") ?? ""), String(fd.get("time") ?? ""));
+  if (!at) back(id, { error: "Pick a date and time." });
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_extra_visit", { p_client: id, p_at: at });
+  if (error) back(id, { error: error.message });
+  revalidatePath(`/admin/clients/${id}`);
+  back(id, { ok: "One-off visit added." });
+}
+
+export async function moveVisitAction(id: string, visitId: string, fd: FormData) {
+  await requireRole("admin");
+  const at = istToIso(String(fd.get("date") ?? ""), String(fd.get("time") ?? ""));
+  if (!at) back(id, { error: "Pick a date and time." });
+  const supabase = await createClient();
+  const { error } = await supabase.from("visits").update({ scheduled_at: at }).eq("id", visitId).eq("status", "scheduled");
+  if (error) back(id, { error: error.message });
+  revalidatePath(`/admin/clients/${id}`);
+  back(id, { ok: "Visit moved." });
+}
+
+export async function cancelVisitAction(id: string, visitId: string) {
+  await requireRole("admin");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("visits")
+    .update({ status: "cancelled", cancelled_reason: "Cancelled by admin" })
+    .eq("id", visitId)
+    .eq("status", "scheduled");
+  if (error) back(id, { error: error.message });
+  revalidatePath(`/admin/clients/${id}`);
+  back(id, { ok: "Visit cancelled." });
+}
+
+// ---------------------------------------------------------------------------
+// Medicines (US-16)
+// ---------------------------------------------------------------------------
+export async function saveMedicineAction(id: string, medicineId: string | null, fd: FormData) {
+  await requireRole("admin", "doctor");
+  const name = String(fd.get("name") ?? "").trim();
+  if (!medicineId && !name) back(id, { error: "Medicine name is required." });
+  const reason = String(fd.get("reason") ?? "").trim();
+  if (medicineId && !reason) back(id, { error: "Give a reason for the change (kept in the medicine history)." });
+  const perDay = Number(fd.get("doses_per_day") || 1);
+  const stock = String(fd.get("current_stock") ?? "").trim();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_medicine", {
+    p_medicine: {
+      ...(medicineId ? { id: medicineId } : { client_id: id }),
+      ...(name ? { name } : {}),
+      dose: String(fd.get("dose") ?? "").trim(),
+      timing: String(fd.get("timing") ?? "").trim(),
+      doses_per_day: Number.isFinite(perDay) && perDay > 0 ? perDay : 1,
+      ...(stock ? { current_stock: Number(stock) } : {}),
+    },
+    p_reason: reason || "Added",
+  });
+  if (error) back(id, { error: error.message });
+  revalidatePath(`/admin/clients/${id}`);
+  back(id, { ok: medicineId ? "Medicine updated." : "Medicine added." });
+}
+
+export async function stopMedicineAction(id: string, medicineId: string, fd: FormData) {
+  await requireRole("admin", "doctor");
+  const reason = String(fd.get("reason") ?? "").trim();
+  if (!reason) back(id, { error: "Give a reason for stopping the medicine." });
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_medicine", { p_medicine: { id: medicineId, is_active: false }, p_reason: reason });
+  if (error) back(id, { error: error.message });
+  revalidatePath(`/admin/clients/${id}`);
+  back(id, { ok: "Medicine stopped." });
 }

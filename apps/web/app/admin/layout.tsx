@@ -8,6 +8,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       profile={profile}
       nav={[
         { href: "/admin", label: "Overview" },
+        { href: "/admin/visits", label: "Visits" },
         { href: "/admin/clients", label: "Clients" },
         { href: "/admin/team", label: "Team" },
         { href: "/admin/plans", label: "Plans" },
