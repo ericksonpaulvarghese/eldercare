@@ -1,3 +1,5 @@
+import SubmitButton from "@/components/submit-button";
+import { activationGaps } from "@/lib/forms";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ageFrom, googleMapsLink, type Client, type Plan } from "@eldercare/shared";
@@ -65,7 +67,8 @@ export default async function ClientDetail({ params, searchParams }: { params: P
   const loadById = new Map((load.data ?? []).map((l) => [l.nurse_id, l]));
   const plan = planList.find((p) => p.id === c.plan_id);
   const pendingInvite = sp.invite ? (invites.data ?? []).find((i) => i.token === sp.invite) : null;
-  const canActivate = Boolean(c.consent_document_path);
+  const missing = activationGaps(c);
+  const canActivate = missing.length === 0;
 
   return (
     <>
@@ -77,14 +80,14 @@ export default async function ClientDetail({ params, searchParams }: { params: P
             <StatusBadge status={c.status} />
             {c.status !== "active" && (
               <form action={setStatusAction.bind(null, id, "active")}>
-                <button className="btn" disabled={!canActivate} title={canActivate ? "" : "Upload the consent form first"}>Activate</button>
+                <SubmitButton className="btn" disabled={!canActivate} title={canActivate ? "" : `Still needed: ${missing.join(", ")}`}>Activate</SubmitButton>
               </form>
             )}
             {c.status === "active" && (
-              <form action={setStatusAction.bind(null, id, "paused")}><button className="btn-secondary">Pause</button></form>
+              <form action={setStatusAction.bind(null, id, "paused")}><SubmitButton className="btn-secondary">Pause</SubmitButton></form>
             )}
             {c.status !== "ended" && c.status !== "draft" && (
-              <form action={setStatusAction.bind(null, id, "ended")}><button className="btn-secondary">End service</button></form>
+              <form action={setStatusAction.bind(null, id, "ended")}><SubmitButton className="btn-secondary">End service</SubmitButton></form>
             )}
           </div>
         }
@@ -96,7 +99,9 @@ export default async function ClientDetail({ params, searchParams }: { params: P
       {pendingInvite && (
         <InviteShare token={pendingInvite.token} name={pendingInvite.full_name} phone={pendingInvite.phone} email={pendingInvite.email} />
       )}
-      {!canActivate && <Notice kind="warn">This client can&apos;t be activated until a signed consent form is uploaded.</Notice>}
+      {!canActivate && c.status !== "ended" && (
+        <Notice kind="warn">Before this client can be activated: {missing.join(", ")}.</Notice>
+      )}
 
       <div className="mb-4 flex gap-4 border-b border-slate-200 text-sm">
         <Link href={`/admin/clients/${id}`} className={`-mb-px border-b-2 px-1 py-2 ${sp.tab !== "edit" ? "border-brand-600 font-medium" : "border-transparent text-slate-500"}`}>Overview</Link>
@@ -153,9 +158,9 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                       {f.is_billing_contact && <span className="badge bg-brand-100 text-brand-700">Billing contact</span>}
                       <span className="ml-auto flex gap-2">
                         {!f.is_billing_contact && (
-                          <form action={setBillingContactAction.bind(null, id, m.id)}><button className="text-xs text-brand-700 underline">Make billing contact</button></form>
+                          <form action={setBillingContactAction.bind(null, id, m.id)}><SubmitButton className="text-xs text-brand-700 underline">Make billing contact</SubmitButton></form>
                         )}
-                        <form action={unlinkFamilyAction.bind(null, id, m.id)}><button className="text-xs text-red-700 underline">Unlink</button></form>
+                        <form action={unlinkFamilyAction.bind(null, id, m.id)}><SubmitButton className="text-xs text-red-700 underline">Unlink</SubmitButton></form>
                       </span>
                     </li>
                   );
@@ -175,7 +180,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                 <input name="phone" className="input" placeholder="Mobile with country code" inputMode="tel" />
                 <input name="email" type="email" className="input" placeholder="Email (optional)" />
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_billing_contact" /> Billing contact</label>
-                <div className="sm:col-span-2"><button className="btn-secondary">Invite family member</button></div>
+                <div className="sm:col-span-2"><SubmitButton className="btn-secondary">Invite family member</SubmitButton></div>
               </form>
             </section>
 
@@ -188,7 +193,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                     <span className="text-slate-500">{e.relation}</span>
                     <a href={`tel:${e.phone}`} className="text-brand-700">{e.phone}</a>
                     <form action={removeEmergencyContactAction.bind(null, id, e.id)} className="ml-auto">
-                      <button className="text-xs text-red-700 underline">Remove</button>
+                      <SubmitButton className="text-xs text-red-700 underline">Remove</SubmitButton>
                     </form>
                   </li>
                 ))}
@@ -198,7 +203,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                 <input name="name" className="input" placeholder="Name" required />
                 <input name="relation" className="input" placeholder="Relation" />
                 <input name="phone" className="input" placeholder="Phone" inputMode="tel" required />
-                <button className="btn-secondary">Add</button>
+                <SubmitButton className="btn-secondary">Add</SubmitButton>
               </form>
             </section>
           </div>
@@ -214,7 +219,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                     return <option key={n.id} value={n.id}>{n.full_name} ({l?.assigned_clients ?? 0}/{l?.max_active_clients ?? 20})</option>;
                   })}
                 </select>
-                <button className="btn-secondary w-full">Save nurse</button>
+                <SubmitButton className="btn-secondary w-full">Save nurse</SubmitButton>
               </form>
               {!nurses.length && <p className="mt-2 text-xs text-slate-500">Invite a nurse from the Team page first.</p>}
             </section>
@@ -226,7 +231,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                   <option value="">No plan</option>
                   {planList.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
-                <button className="btn-secondary w-full">Save plan</button>
+                <SubmitButton className="btn-secondary w-full">Save plan</SubmitButton>
               </form>
               {plan && <p className="mt-2 text-xs text-slate-500">₹{Number(plan.monthly_price_inr).toLocaleString("en-IN")}/month + GST · {plan.visits_per_week} visit(s)/week</p>}
             </section>
@@ -239,7 +244,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                   return (
                     <li key={doc.id} className="flex items-center justify-between">
                       <span>{doc.full_name}</span>
-                      <form action={removeDoctorAction.bind(null, id, doc.id)}><button className="text-xs text-red-700 underline">Remove</button></form>
+                      <form action={removeDoctorAction.bind(null, id, doc.id)}><SubmitButton className="text-xs text-red-700 underline">Remove</SubmitButton></form>
                     </li>
                   );
                 })}
@@ -249,7 +254,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                   <option value="" disabled>Add a doctor</option>
                   {doctorOptions.map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}
                 </select>
-                <button className="btn-secondary">Add</button>
+                <SubmitButton className="btn-secondary">Add</SubmitButton>
               </form>
             </section>
 
@@ -258,7 +263,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
               {c.consent_document_path ? (
                 <div className="mb-3 flex items-center justify-between text-sm">
                   <span>Uploaded{c.consent_signed_on ? `, signed ${c.consent_signed_on}` : ""}</span>
-                  <form action={viewConsentAction.bind(null, id)}><button className="text-brand-700 underline">View</button></form>
+                  <form action={viewConsentAction.bind(null, id)}><SubmitButton className="text-brand-700 underline">View</SubmitButton></form>
                 </div>
               ) : (
                 <p className="mb-3 text-sm text-amber-700">Not uploaded yet.</p>
@@ -266,7 +271,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
               <form action={uploadConsentAction.bind(null, id)} className="space-y-2">
                 <input type="file" name="consent" accept="application/pdf,image/*" className="block w-full text-sm" required />
                 <input type="date" name="consent_signed_on" className="input" aria-label="Date signed" />
-                <button className="btn-secondary w-full">{c.consent_document_path ? "Replace" : "Upload"}</button>
+                <SubmitButton className="btn-secondary w-full">{c.consent_document_path ? "Replace" : "Upload"}</SubmitButton>
               </form>
             </section>
           </div>

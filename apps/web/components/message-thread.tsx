@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import { formatInZone, type Profile } from "@eldercare/shared";
 import { sendMessageAction } from "@/app/actions/alerts";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +31,7 @@ export default async function MessageThread({ clientId, back, me }: { clientId: 
       </ul>
       <form action={sendMessageAction.bind(null, clientId, back)} className="flex gap-2">
         <textarea name="body" rows={2} className="input" placeholder="Write a message" required />
-        <button className="btn self-end">Send</button>
+        <SubmitButton className="btn self-end">Send</SubmitButton>
       </form>
     </section>
   );

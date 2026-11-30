@@ -37,19 +37,41 @@ test("staff accounts are created from their invitations on first sign-in", async
 test("owner sets up a new client: details, consent, nurse, doctor, medicines, family, activation", async ({ browser }) => {
   const { page, errors } = await phoneSession(browser, PHONES.admin);
   await go(page, "/admin/clients/new");
+  // Saving an empty form names every required field and keeps what was typed.
+  await page.fill("[name=conditions]", "Type 2 diabetes, high BP");
+  await page.fill("[name=pincode]", "6820");
+  await page.click('button:has-text("Create client")');
+  await expect(page.getByRole("alert").filter({ hasText: "fix the fields" })).toBeVisible();
+  for (const msg of ["Full name is required", "Date of birth is required", "House / street is required", "Locality is required", "PIN code must be 6 digits"]) {
+    await expect(page.locator(".text-red-700", { hasText: msg }).first()).toBeVisible();
+  }
+  await expect(page.locator("[name=conditions]")).toHaveValue("Type 2 diabetes, high BP");
+  await expect(page.locator("[name=pincode]")).toHaveValue("6820");
+  await expect(page).toHaveURL(/\/admin\/clients\/new/);
+
   await page.fill("[name=full_name]", CLIENT_NAME);
   await page.fill("[name=date_of_birth]", "1946-03-12");
   await page.fill("[name=address_line]", "12 Rose Villa, Panampilly Nagar");
+  await page.fill("[name=locality]", "Panampilly Nagar");
   await page.fill("[name=city]", "Kochi");
-  await page.fill("[name=latitude]", "9.9580");
-  await page.fill("[name=longitude]", "76.2950");
-  await page.fill("[name=conditions]", "Type 2 diabetes, high BP");
+  await page.fill("[name=pincode]", "682036");
   await page.selectOption("[name=plan_id]", { index: 2 });
   await page.click('button:has-text("Create client")');
   await page.waitForURL(/\/admin\/clients\/[0-9a-f-]{36}/);
   clientId = page.url().match(/clients\/([0-9a-f-]{36})/)![1];
 
-  // Activation must be refused until consent is on file.
+  // Activation is blocked until consent, nurse and map pin are in place, and the page says what's missing.
+  await expect(page.getByText(/Before this client can be activated: upload the signed consent form, assign a nurse, add the map pin/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Activate" })).toBeDisabled();
+
+  // Map pin pasted straight from Google Maps into the latitude box.
+  await go(page, `/admin/clients/${clientId}?tab=edit`);
+  await page.fill("[name=latitude]", "9.9580, 76.2950");
+  await page.click('button:has-text("Save changes")');
+  await page.waitForURL(/ok=Saved/);
+  const { data: pin } = await admin().from("clients").select("latitude, longitude").eq("id", clientId).single();
+  expect(pin).toEqual({ latitude: 9.958, longitude: 76.295 });
+
   await page.setInputFiles("input[name=consent]", { name: "consent.pdf", mimeType: "application/pdf", buffer: PDF });
   await submit(page, "form:has(input[name=consent]) button");
   await pickOption(page, "[name=nurse_id]", "Anu Thomas");

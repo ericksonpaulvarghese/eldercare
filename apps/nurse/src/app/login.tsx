@@ -6,55 +6,96 @@ import { Banner, Button, Field, colors, s } from "@/components/ui";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
-// US-01: sign in with mobile number and OTP.
+type Mode = "phone" | "email";
+
+const tooSoon = (msg: string) => /security purposes|only request this after/i.test(msg);
+const friendly = (msg: string) =>
+  /expired|invalid/i.test(msg) ? "That code is wrong or has expired. Use the newest message, or send a new code." : msg;
+
+// US-01: sign in with a code sent by SMS or email (email works before an SMS provider is set up).
 export default function Login() {
   const { session } = useSession();
+  const [mode, setMode] = useState<Mode>("email");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
   if (session) return <Redirect href="/" />;
 
   async function send() {
     setError(null);
-    const e164 = toE164(phone);
-    if (!e164) return setError("Enter a valid mobile number.");
+    setInfo(null);
+    let target: string | null;
+    let result;
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({ phone: e164 });
+    if (mode === "phone") {
+      target = toE164(phone);
+      if (!target) {
+        setBusy(false);
+        return setError("Enter a valid mobile number.");
+      }
+      result = await supabase.auth.signInWithOtp({ phone: target });
+    } else {
+      target = email.trim().toLowerCase();
+      if (!/^\S+@\S+\.\S+$/.test(target)) {
+        setBusy(false);
+        return setError("Enter a valid email address.");
+      }
+      result = await supabase.auth.signInWithOtp({ email: target });
+    }
     setBusy(false);
-    if (error) return setError(error.message);
-    setSentTo(e164);
+    if (result.error && !tooSoon(result.error.message)) return setError(result.error.message);
+    if (result.error) setInfo("A code was sent a moment ago. Use the newest one.");
+    setSentTo(target);
   }
 
   async function verify() {
     if (!sentTo) return;
     setError(null);
     setBusy(true);
-    const { error } = await supabase.auth.verifyOtp({ phone: sentTo, token: code, type: "sms" });
+    const { error } =
+      mode === "phone"
+        ? await supabase.auth.verifyOtp({ phone: sentTo, token: code, type: "sms" })
+        : await supabase.auth.verifyOtp({ email: sentTo, token: code, type: "email" });
     setBusy(false);
-    if (error) setError(error.message);
+    if (error) setError(friendly(error.message));
   }
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[s.screen, { justifyContent: "center", padding: 24, gap: 16 }]}>
       <View style={{ gap: 4, marginBottom: 8 }}>
         <Text style={{ fontSize: 26, fontWeight: "700", color: colors.brandDark }}>ZELFX Evergreen Nurse</Text>
-        <Text style={s.muted}>Sign in with your mobile number</Text>
+        <Text style={s.muted}>Sign in with your email or mobile number</Text>
       </View>
       {!sentTo ? (
         <>
-          <Field label="Mobile number" keyboardType="phone-pad" autoComplete="tel" value={phone} onChangeText={setPhone} placeholder="98470 12345" />
-          <Button title={busy ? "Sending..." : "Send OTP"} onPress={send} disabled={busy} />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Button title="Email" kind={mode === "email" ? "primary" : "secondary"} onPress={() => { setMode("email"); setError(null); }} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="Mobile" kind={mode === "phone" ? "primary" : "secondary"} onPress={() => { setMode("phone"); setError(null); }} />
+            </View>
+          </View>
+          {mode === "email" ? (
+            <Field label="Email" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={email} onChangeText={setEmail} placeholder="you@example.com" />
+          ) : (
+            <Field label="Mobile number" keyboardType="phone-pad" autoComplete="tel" value={phone} onChangeText={setPhone} placeholder="98470 12345" />
+          )}
+          <Button title={busy ? "Sending..." : "Send code"} onPress={send} disabled={busy} />
         </>
       ) : (
         <>
           <Text style={s.muted}>Enter the code sent to {sentTo}</Text>
-          <Field label="OTP" keyboardType="number-pad" autoComplete="sms-otp" maxLength={10} value={code}
+          {info && <Banner kind="ok">{info}</Banner>}
+          <Field label="Code" keyboardType="number-pad" autoComplete={mode === "phone" ? "sms-otp" : "off"} maxLength={10} value={code}
             onChangeText={(t) => setCode(t.replace(/\D/g, ""))} style={{ letterSpacing: 8, textAlign: "center" }} />
           <Button title={busy ? "Checking..." : "Sign in"} onPress={verify} disabled={busy || code.length < 6} />
-          <Button title="Use a different number" kind="secondary" onPress={() => { setSentTo(null); setCode(""); }} />
+          <Button title={mode === "phone" ? "Use a different number" : "Use a different email"} kind="secondary" onPress={() => { setSentTo(null); setCode(""); setInfo(null); }} />
         </>
       )}
       {error && <Banner kind="error">{error}</Banner>}

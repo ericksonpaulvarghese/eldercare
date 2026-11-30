@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { toE164 } from "@eldercare/shared";
 import { requireRole } from "@/lib/auth";
-import { parseClientForm } from "@/lib/forms";
+import { activationGaps, parseClientForm } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 
 function back(id: string, params: Record<string, string>): never {
@@ -12,24 +12,36 @@ function back(id: string, params: Record<string, string>): never {
 }
 
 // US-04
-export async function createClientAction(fd: FormData) {
+export type ClientFormState = { fieldErrors?: Record<string, string | undefined>; error?: string; values?: Record<string, string | string[]> };
+
+function formValues(fd: FormData): Record<string, string | string[]> {
+  const v: Record<string, string | string[]> = {};
+  for (const k of new Set(fd.keys())) {
+    if (k.startsWith("$")) continue;
+    const all = fd.getAll(k).map(String);
+    v[k] = k === "preferred_days" ? all : all[0];
+  }
+  return v;
+}
+
+export async function createClientAction(_prev: ClientFormState, fd: FormData): Promise<ClientFormState> {
   await requireRole("admin");
   const parsed = parseClientForm(fd);
-  if ("error" in parsed) redirect(`/admin/clients/new?error=${encodeURIComponent(parsed.error ?? "")}`);
+  if ("error" in parsed) return { fieldErrors: parsed.fieldErrors, error: "Please fix the fields marked in red.", values: formValues(fd) };
   const supabase = await createClient();
   const { data, error } = await supabase.from("clients").insert(parsed.data).select("id").single();
-  if (error) redirect(`/admin/clients/new?error=${encodeURIComponent(error.message)}`);
+  if (error) return { error: `Could not save: ${error.message}`, values: formValues(fd) };
   revalidatePath("/admin/clients");
   redirect(`/admin/clients/${data.id}?ok=Client created. Next: upload the consent form and assign a nurse.`);
 }
 
-export async function updateClientAction(id: string, fd: FormData) {
+export async function updateClientAction(id: string, _prev: ClientFormState, fd: FormData): Promise<ClientFormState> {
   await requireRole("admin");
   const parsed = parseClientForm(fd);
-  if ("error" in parsed) back(id, { error: parsed.error ?? "Invalid form", tab: "edit" });
+  if ("error" in parsed) return { fieldErrors: parsed.fieldErrors, error: "Please fix the fields marked in red.", values: formValues(fd) };
   const supabase = await createClient();
   const { error } = await supabase.from("clients").update(parsed.data).eq("id", id);
-  if (error) back(id, { error: error.message, tab: "edit" });
+  if (error) return { error: `Could not save: ${error.message}`, values: formValues(fd) };
   revalidatePath(`/admin/clients/${id}`);
   back(id, { ok: "Saved." });
 }
@@ -68,10 +80,9 @@ export async function viewConsentAction(id: string) {
 export async function setStatusAction(id: string, status: "draft" | "active" | "paused" | "ended") {
   await requireRole("admin");
   const supabase = await createClient();
-  const { data: c } = await supabase.from("clients").select("consent_document_path").eq("id", id).single();
-  if (status === "active" && !c?.consent_document_path) {
-    back(id, { error: "Upload the signed consent form before activating this client." });
-  }
+  const { data: c } = await supabase.from("clients").select("consent_document_path, plan_id, primary_nurse_id, latitude, longitude").eq("id", id).single();
+  const gaps = c ? activationGaps(c) : ["the client was not found"];
+  if (status === "active" && gaps.length) back(id, { error: `Before activating: ${gaps.join(", ")}.` });
   const { error } = await supabase.from("clients").update({ status }).eq("id", id);
   if (error) back(id, { error: error.message });
   let extra = "";

@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import { Notice, PageHeader, StatusBadge } from "@/components/app-shell";
 import InviteShare from "@/components/invite-share";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +35,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           <input name="full_name" className="input" placeholder="Full name" required />
           <input name="phone" className="input" placeholder="Mobile" inputMode="tel" />
           <input name="email" type="email" className="input" placeholder="Email (optional)" />
-          <button className="btn">Create invite</button>
+          <SubmitButton className="btn">Create invite</SubmitButton>
         </form>
         <p className="mt-2 text-xs text-slate-500">They sign in with this phone or email and get the role automatically. Invites expire after 7 days.</p>
       </section>
@@ -71,7 +72,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                         <input name="max_active_clients" type="number" min={1} max={60} defaultValue={s.max_active_clients} className="input w-20" aria-label="Client cap" />
                       )}
                       <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="is_active" defaultChecked={s.is_active} /> Active</label>
-                      <button className="text-xs text-brand-700 underline">Save</button>
+                      <SubmitButton className="text-xs text-brand-700 underline">Save</SubmitButton>
                     </form>
                   </td>
                 </tr>
@@ -93,8 +94,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                 <StatusBadge status={expired ? "expired" : "pending"} />
                 <span className="ml-auto flex gap-3">
                   {!expired && <a className="text-xs text-brand-700 underline" href={`/admin/team?invite=${i.token}`}>Share</a>}
-                  <form action={resendInviteAction.bind(null, i.id)}><button className="text-xs text-brand-700 underline">Resend</button></form>
-                  <form action={revokeInviteAction.bind(null, i.id)}><button className="text-xs text-red-700 underline">Revoke</button></form>
+                  <form action={resendInviteAction.bind(null, i.id)}><SubmitButton className="text-xs text-brand-700 underline">Resend</SubmitButton></form>
+                  <form action={revokeInviteAction.bind(null, i.id)}><SubmitButton className="text-xs text-red-700 underline">Revoke</SubmitButton></form>
                 </span>
               </li>
             );

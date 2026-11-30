@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import Link from "next/link";
 import { evaluateVitals, formatInZone, VITAL_LABELS, type VitalRanges } from "@eldercare/shared";
 import { Notice, PageHeader } from "@/components/app-shell";
@@ -47,7 +48,7 @@ export default async function AlertDetail({ alert: a, back, timeZone, clientHref
             <section className="card space-y-3">
               {a.status === "open" && (
                 <form action={acknowledgeAlertAction.bind(null, a.id, back)}>
-                  <button className="btn-secondary">I&apos;ve seen this (acknowledge)</button>
+                  <SubmitButton className="btn-secondary">I&apos;ve seen this (acknowledge)</SubmitButton>
                 </form>
               )}
               <form action={handleAlertAction.bind(null, a.id, back)} className="space-y-3">
@@ -55,7 +56,7 @@ export default async function AlertDetail({ alert: a, back, timeZone, clientHref
                 <textarea name="outcome" className="input" rows={2} placeholder="What happened? e.g. Rechecked after 20 min, BP 150/90, resting" required />
                 <textarea name="advice" className="input" rows={2} placeholder="Advice for nurse and family (optional, shown in the report)" />
                 <input name="prescription_change" className="input" placeholder="Prescription change (optional)" />
-                <button className="btn">Mark handled</button>
+                <SubmitButton className="btn">Mark handled</SubmitButton>
               </form>
             </section>
           )}

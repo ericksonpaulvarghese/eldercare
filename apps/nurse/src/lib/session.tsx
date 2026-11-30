@@ -46,17 +46,19 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!session) return;
-    supabase
-      .from("profiles")
-      .select("role, full_name")
-      .eq("id", session.user.id)
-      .single()
-      .then(({ data }) => {
-        if (data) {
-          setRole(data.role);
-          setName(data.full_name);
-        }
-      });
+    const load = () => supabase.from("profiles").select("role, full_name").eq("id", session.user.id).maybeSingle();
+    (async () => {
+      let { data } = await load();
+      // An account made before the invitation existed has no profile yet: create it from the invitation.
+      if (!data) {
+        await supabase.rpc("ensure_profile");
+        ({ data } = await load());
+      }
+      if (data) {
+        setRole(data.role);
+        setName(data.full_name);
+      }
+    })();
   }, [session]);
 
   // Sync when the app opens, comes back to the foreground, or the network returns (US-14).

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { Profile, UserRole } from "@eldercare/shared";
 import { createClient } from "@/lib/supabase/server";
@@ -16,13 +17,19 @@ export type AccountState =
   /** Signed in, but no profile could be found or created. `reason` says why, in plain words. */
   | { kind: "no_profile"; email: string | null; phone: string | null; reason: string };
 
-/** Who is signed in, and whether their account is usable. Never throws. */
-export async function getAccount(): Promise<AccountState> {
+/**
+ * Who is signed in, and whether their account is usable. Never throws.
+ * Cached per request (layouts and pages both ask), and reads the signed session token locally
+ * instead of asking the auth server each time, which saves a round trip to Supabase on every page.
+ */
+export const getAccount = cache(async (): Promise<AccountState> => {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { kind: "signed_out" };
-  const who = { email: auth.user.email ?? null, phone: auth.user.phone || null };
-  const { data, error } = await supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  if (!claims?.sub) return { kind: "signed_out" };
+  const userId = claims.sub;
+  const who = { email: (claims.email as string | undefined) || null, phone: (claims.phone as string | undefined) || null };
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (error) {
     return {
       kind: "no_profile",
@@ -46,10 +53,10 @@ export async function getAccount(): Promise<AccountState> {
         : `Your account could not be set up (${rpcError.message}).`,
     };
   }
-  const { data: again } = await supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle();
+  const { data: again } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (again) return { kind: "ok", profile: again as Profile };
   return { kind: "no_profile", ...who, reason: "Your account could not be set up." };
-}
+});
 
 export async function getProfile(): Promise<Profile | null> {
   const a = await getAccount();

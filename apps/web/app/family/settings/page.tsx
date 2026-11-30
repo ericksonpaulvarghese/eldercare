@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { COMMON_TIMEZONES } from "@eldercare/shared";
@@ -33,7 +34,7 @@ export default async function FamilySettings({ searchParams }: { searchParams: P
             {COMMON_TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz.replace("_", " ")}</option>)}
           </select>
         </label>
-        <button className="btn">Save</button>
+        <SubmitButton className="btn">Save</SubmitButton>
       </form>
     </>
   );

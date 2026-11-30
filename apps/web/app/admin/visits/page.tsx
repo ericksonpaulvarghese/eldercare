@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import Link from "next/link";
 import { PageHeader, StatusBadge } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
@@ -46,7 +47,7 @@ export default async function VisitsBoard({ searchParams }: { searchParams: Prom
           <form className="flex items-center gap-2">
             <Link className="btn-secondary" href={`/admin/visits?date=${prev}`}>‹</Link>
             <input type="date" name="date" defaultValue={date} className="input w-40" />
-            <button className="btn-secondary">Go</button>
+            <SubmitButton className="btn-secondary">Go</SubmitButton>
             <Link className="btn-secondary" href={`/admin/visits?date=${next}`}>›</Link>
           </form>
         }

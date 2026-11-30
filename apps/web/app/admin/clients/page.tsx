@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import Link from "next/link";
 import { ageFrom } from "@eldercare/shared";
 import { PageHeader, StatusBadge } from "@/components/app-shell";
@@ -27,7 +28,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           <option value="paused">Paused</option>
           <option value="ended">Ended</option>
         </select>
-        <button className="btn-secondary">Filter</button>
+        <SubmitButton className="btn-secondary">Filter</SubmitButton>
       </form>
       {error && <p className="text-sm text-red-700">{error.message}</p>}
       <div className="card overflow-x-auto p-0">

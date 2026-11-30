@@ -12,6 +12,11 @@ describe("parseClientForm", () => {
     const r = parseClientForm(
       fd([
         ["full_name", " Mary Joseph "],
+        ["date_of_birth", "1946-03-12"],
+        ["address_line", "12 Rose Villa"],
+        ["locality", "Panampilly Nagar"],
+        ["city", "Kochi"],
+        ["pincode", "682036"],
         ["conditions", "Diabetes, Hypertension ,"],
         ["allergies", ""],
         ["latitude", "9.9312"],
@@ -32,13 +37,31 @@ describe("parseClientForm", () => {
       city: "Kochi",
     });
   });
-  it("requires a name", () => {
+  it("names every missing required field", () => {
     const r = parseClientForm(fd([["full_name", ""]]));
-    expect("error" in r && r.error).toMatch(/Name is required/);
+    expect("fieldErrors" in r && r.fieldErrors).toMatchObject({
+      full_name: "Full name is required",
+      date_of_birth: "Date of birth is required",
+      address_line: "House / street is required",
+      locality: "Locality is required",
+      city: "City is required",
+      pincode: "PIN code is required",
+    });
   });
-  it("rejects bad coordinates", () => {
-    const r = parseClientForm(fd([["full_name", "A B"], ["latitude", "123"]]));
-    expect("error" in r).toBe(true);
+  const base: [string, string][] = [["full_name", "A B"], ["date_of_birth", "1950-01-01"], ["address_line", "x"], ["locality", "y"], ["city", "Kochi"], ["pincode", "682001"]];
+  it("rejects bad coordinates, half a map pin, a bad PIN and a future birth date", () => {
+    expect(parseClientForm(fd([...base, ["latitude", "123"], ["longitude", "76"]]))).toHaveProperty("fieldErrors.latitude");
+    expect(parseClientForm(fd([...base, ["latitude", "9.9"]]))).toHaveProperty("fieldErrors.longitude");
+    expect(parseClientForm(fd([...base.filter(([k]) => k !== "pincode"), ["pincode", "6820"]]))).toHaveProperty("fieldErrors.pincode", "PIN code must be 6 digits");
+    expect(parseClientForm(fd([...base.filter(([k]) => k !== "date_of_birth"), ["date_of_birth", "2999-01-01"]]))).toHaveProperty("fieldErrors.date_of_birth");
+  });
+  it("accepts a map pin pasted into the latitude box", () => {
+    const r = parseClientForm(fd([...base, ["latitude", "9.9312, 76.2673"], ["longitude", ""]]));
+    expect("data" in r && r.data).toMatchObject({ latitude: 9.9312, longitude: 76.2673 });
+  });
+  it("checks phone numbers", () => {
+    expect(parseClientForm(fd([...base, ["ambulance_phone", "call me"]]))).toHaveProperty("fieldErrors.ambulance_phone");
+    expect(parseClientForm(fd([...base, ["ambulance_phone", "+91 484 1234567"]]))).toHaveProperty("data.ambulance_phone", "+91 484 1234567");
   });
 });
 

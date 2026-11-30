@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import { StatusBadge } from "@/components/app-shell";
 import { istDate, istLabel, istTime } from "@/lib/time";
 
@@ -27,7 +28,7 @@ export default function ClientVisits({ upcoming, recent, generate, addExtra, mov
     <section className="card">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">Visits</h2>
-        <form action={generate}><button className="btn-secondary">Fill next 4 weeks</button></form>
+        <form action={generate}><SubmitButton className="btn-secondary">Fill next 4 weeks</SubmitButton></form>
       </div>
       <h3 className="mb-1 text-sm font-medium text-slate-500">Upcoming</h3>
       <ul className="mb-4 divide-y divide-slate-100 text-sm">
@@ -42,9 +43,9 @@ export default function ClientVisits({ upcoming, recent, generate, addExtra, mov
                 <form action={move(v.id)} className="flex gap-2">
                   <input type="date" name="date" defaultValue={istDate(v.scheduled_at)} className="input w-40" />
                   <input type="time" name="time" defaultValue={istTime(v.scheduled_at)} className="input w-28" />
-                  <button className="btn-secondary">Move</button>
+                  <SubmitButton className="btn-secondary">Move</SubmitButton>
                 </form>
-                <form action={cancel(v.id)}><button className="text-xs text-red-700 underline">Cancel visit</button></form>
+                <form action={cancel(v.id)}><SubmitButton className="text-xs text-red-700 underline">Cancel visit</SubmitButton></form>
               </div>
             </details>
           </li>
@@ -54,7 +55,7 @@ export default function ClientVisits({ upcoming, recent, generate, addExtra, mov
       <form action={addExtra} className="mb-4 flex flex-wrap items-end gap-2">
         <label className="text-sm"><span className="label">One-off visit (IST)</span><input type="date" name="date" className="input w-40" required /></label>
         <input type="time" name="time" defaultValue="10:00" className="input w-28" required />
-        <button className="btn-secondary">Add visit</button>
+        <SubmitButton className="btn-secondary">Add visit</SubmitButton>
       </form>
       <h3 className="mb-1 text-sm font-medium text-slate-500">Last 2 weeks</h3>
       <ul className="divide-y divide-slate-100 text-sm">

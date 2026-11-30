@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import Link from "next/link";
 import { Notice, PageHeader, StatusBadge } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         actions={
           <form action={buildReportsAction} className="flex gap-2">
             <input type="month" name="month" defaultValue={month} className="input w-44" />
-            <button className="btn-secondary">Build / refresh</button>
+            <SubmitButton className="btn-secondary">Build / refresh</SubmitButton>
           </form>
         } />
       {sp.ok && <Notice kind="ok">{sp.ok}</Notice>}

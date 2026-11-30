@@ -1,3 +1,4 @@
+import SubmitButton from "@/components/submit-button";
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/app-shell";
 import PrintButton from "@/components/print-button";
@@ -22,7 +23,7 @@ export default async function AdminReport({ params, searchParams }: { params: Pr
           <form action={sendReportAction.bind(null, id)} className="flex flex-1 flex-wrap items-end gap-2">
             <label className="flex-1"><span className="label">Note for the family (shown at the top)</span>
               <textarea name="nurse_summary" rows={2} className="input" defaultValue={r.nurse_summary ?? ""} placeholder="e.g. Amma had a stable month. BP slightly high mid-month, now normal." /></label>
-            <button className="btn">Approve and send</button>
+            <SubmitButton className="btn">Approve and send</SubmitButton>
           </form>
         ) : (
           <p className="flex-1 text-sm text-slate-500">Sent to the family.</p>
