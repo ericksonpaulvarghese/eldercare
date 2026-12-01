@@ -107,6 +107,9 @@ export async function enterCode(page: Page, code: string) {
 }
 
 export const todayInKochi = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+/** "HH:MM" in Kochi a few minutes from now (a visit can't be booked for a time that has passed). */
+export const soonInKochi = (minutes = 10) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(Date.now() + minutes * 60e3));
 export { BASE_URL };
 
 // Tiny valid files for uploads.

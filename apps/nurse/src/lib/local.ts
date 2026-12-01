@@ -76,6 +76,29 @@ export async function outboxFailed(visitId: string, error: string) {
   await db.runAsync("update outbox set attempts = attempts + 1, last_error = ? where visit_id = ?", error, visitId);
 }
 
+export interface RejectedVisit {
+  visitId: string;
+  clientName: string | null;
+  error: string;
+  at: string;
+}
+
+/** Takes a visit the server refuses for good out of the queue, and remembers why for the nurse. */
+export async function outboxReject(visitId: string, clientName: string | null, error: string) {
+  const list = (await cacheGet<RejectedVisit[]>("rejected"))?.value ?? [];
+  const next = [...list.filter((r) => r.visitId !== visitId), { visitId, clientName, error, at: new Date().toISOString() }];
+  await cacheSet("rejected", next);
+  await db.runAsync("delete from outbox where visit_id = ?", visitId);
+}
+
+export async function rejectedVisits(): Promise<RejectedVisit[]> {
+  return (await cacheGet<RejectedVisit[]>("rejected"))?.value ?? [];
+}
+
+export async function dismissRejected() {
+  await cacheSet("rejected", []);
+}
+
 export async function clearLocalData() {
   await db.execAsync("delete from cache; delete from drafts; delete from outbox;");
 }

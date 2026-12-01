@@ -257,7 +257,11 @@ export async function addExtraVisitAction(id: string, fd: FormData) {
   const at = istToIso(String(fd.get("date") ?? ""), String(fd.get("time") ?? ""));
   if (!at) back(id, { error: "Pick a date and time." });
   if (String(fd.get("date")) < todayIst()) back(id, { error: "That date has already passed. Pick today or a later date." });
+  if (new Date(at).getTime() < Date.now()) back(id, { error: "That time has already passed today. Pick a later time." });
   const supabase = await createClient();
+  // A visit for a client who isn't active would go to the nurse's list for someone not in service.
+  const { data: c } = await supabase.from("clients").select("status").eq("id", id).maybeSingle();
+  if (c?.status !== "active") back(id, { error: "Activate the client before adding visits." });
   const { error } = await supabase.rpc("add_extra_visit", { p_client: id, p_at: at });
   if (error) back(id, { error: error.message });
   revalidatePath(`/admin/clients/${id}`);
@@ -269,6 +273,7 @@ export async function moveVisitAction(id: string, visitId: string, fd: FormData)
   const at = istToIso(String(fd.get("date") ?? ""), String(fd.get("time") ?? ""));
   if (!at) back(id, { error: "Pick a date and time." });
   if (String(fd.get("date")) < todayIst()) back(id, { error: "That date has already passed. Pick today or a later date." });
+  if (new Date(at).getTime() < Date.now()) back(id, { error: "That time has already passed today. Pick a later time." });
   const supabase = await createClient();
   const { data: moved, error } = await supabase.from("visits").update({ scheduled_at: at }).eq("id", visitId).eq("status", "scheduled").select("id");
   if (error) back(id, { error: error.message });

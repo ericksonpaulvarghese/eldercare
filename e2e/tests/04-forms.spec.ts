@@ -105,6 +105,11 @@ test("doctor's normal ranges must make sense", async ({ browser }) => {
   await page.fill('[name="pulse.max"]', "60");
   const button = 'form:has([name="pulse.min"]) button[type=submit]';
   await expectRefused(page, button, /Pulse: normal low \(100\) must be below normal high \(60\)/);
+
+  // A limit left blank uses the default, so it must still fit: normal high 140 is above the default urgent high 130.
+  await page.goto(`/doctor/clients/${clientId}`);
+  await page.fill('[name="pulse.max"]', "140");
+  await expectRefused(page, button, /Pulse: normal high \(140\) must be below urgent high \(130, the default\)/);
 });
 
 test("reports: no future months, and a summary is needed before sending", async ({ browser }) => {

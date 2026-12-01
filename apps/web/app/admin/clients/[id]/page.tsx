@@ -51,11 +51,11 @@ export default async function ClientDetail({ params, searchParams }: { params: P
   const twoWeeksAhead = new Date(now.getTime() + 14 * 86400000).toISOString();
   const visitCols = "id, scheduled_at, status, is_extra, check_in_at, check_out_at, check_in_distance_m, nurse:profiles!visits_nurse_id_fkey(full_name)";
   const [plans, contacts, family, doctors, staff, load, invites, upcoming, recent, medicines] = await Promise.all([
-    supabase.from("plans").select("*").eq("is_active", true).order("visits_per_week"),
+    supabase.from("plans").select("*").order("visits_per_week"),
     supabase.from("emergency_contacts").select("*").eq("client_id", id).order("priority"),
     supabase.from("family_links").select("is_billing_contact, relation, member:profiles(id, full_name, phone, email, timezone)").eq("client_id", id),
     supabase.from("client_doctors").select("doctor:profiles(id, full_name, phone)").eq("client_id", id),
-    supabase.from("profiles").select("id, full_name, role").in("role", ["nurse", "doctor"]).eq("is_active", true).order("full_name"),
+    supabase.from("profiles").select("id, full_name, role, is_active").in("role", ["nurse", "doctor"]).order("full_name"),
     supabase.from("nurse_load").select("*"),
     supabase.from("invitations").select("*").eq("client_id", id).eq("status", "pending"),
     supabase.from("visits").select(visitCols).eq("client_id", id).eq("status", "scheduled")
@@ -64,9 +64,12 @@ export default async function ClientDetail({ params, searchParams }: { params: P
       .gte("scheduled_at", twoWeeksAgo).lt("scheduled_at", now.toISOString()).order("scheduled_at", { ascending: false }),
     supabase.from("medicines").select("*").eq("client_id", id).order("name"),
   ]);
-  const planList = (plans.data ?? []) as Plan[];
-  const nurses = (staff.data ?? []).filter((s) => s.role === "nurse");
-  const doctorOptions = (staff.data ?? []).filter((s) => s.role === "doctor");
+  // Plans on offer, plus the client's own plan if it has since been switched off: without it the
+  // plan boxes showed "No plan" and the next save quietly took the client off their plan.
+  const planList = ((plans.data ?? []) as Plan[]).filter((p) => p.is_active || p.id === c.plan_id);
+  // The client's own nurse stays in the list even if switched off, so the box shows who it really is.
+  const nurses = (staff.data ?? []).filter((s) => s.role === "nurse" && (s.is_active || s.id === c.primary_nurse_id));
+  const doctorOptions = (staff.data ?? []).filter((s) => s.role === "doctor" && s.is_active);
   const loadById = new Map((load.data ?? []).map((l) => [l.nurse_id, l]));
   const plan = planList.find((p) => p.id === c.plan_id);
   const pendingInvite = sp.invite ? (invites.data ?? []).find((i) => i.token === sp.invite) : null;
@@ -234,7 +237,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                   <option value="">Unassigned</option>
                   {nurses.map((n) => {
                     const l = loadById.get(n.id);
-                    return <option key={n.id} value={n.id}>{n.full_name} ({l?.assigned_clients ?? 0}/{l?.max_active_clients ?? 20})</option>;
+                    return <option key={n.id} value={n.id}>{n.full_name} ({l?.assigned_clients ?? 0}/{l?.max_active_clients ?? 20}){n.is_active ? "" : ", switched off"}</option>;
                   })}
                 </select>
                 <SubmitButton className="btn-secondary w-full">Save nurse</SubmitButton>
@@ -247,7 +250,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
               <form action={setPlanAction.bind(null, id)} className="space-y-3">
                 <select name="plan_id" className="input" defaultValue={c.plan_id ?? ""}>
                   <option value="">No plan</option>
-                  {planList.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {planList.map((p) => <option key={p.id} value={p.id}>{p.name}{p.is_active ? "" : " (no longer offered)"}</option>)}
                 </select>
                 <SubmitButton className="btn-secondary w-full">Save plan</SubmitButton>
               </form>

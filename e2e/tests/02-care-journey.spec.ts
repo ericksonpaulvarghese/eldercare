@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { admin, apiAs, JPEG, newPage, PDF, phoneSession, submit, todayInKochi } from "../helpers";
+import { admin, apiAs, JPEG, newPage, PDF, phoneSession, submit, soonInKochi, todayInKochi } from "../helpers";
 import { PHONES, RAZORPAY_WEBHOOK_SECRET } from "../env";
 
 // One client's whole life in the app, in order: set up by the owner, visited by the nurse,
@@ -113,7 +113,7 @@ test("owner books a visit for today and the nurse sees it on her day list", asyn
   await go(page, `/admin/clients/${clientId}`);
   const f = 'form:has-text("One-off visit")';
   await page.fill(`${f} [name=date]`, todayInKochi());
-  await page.fill(`${f} [name=time]`, "09:30");
+  await page.fill(`${f} [name=time]`, soonInKochi());
   await submit(page, 'button:has-text("Add visit")');
 
   const { sb, uid } = await apiAs(PHONES.nurse);

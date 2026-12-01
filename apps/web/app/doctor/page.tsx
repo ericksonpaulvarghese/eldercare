@@ -5,12 +5,13 @@ import { ALERT_SELECT, AlertStatus, SeverityBadge, type AlertRow } from "@/compo
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-// US-28: escalated alerts for the doctor's clients, urgent first.
+// US-28: escalated alerts for the doctor's clients, urgent first. Abnormal lab results count too:
+// the doctor is told about them, so they must be on this list to be closed.
 export default async function DoctorHome() {
   const me = await requireRole("doctor");
   const supabase = await createClient();
   const [{ data: alerts }, { data: clients }] = await Promise.all([
-    supabase.from("alerts").select(ALERT_SELECT).neq("status", "handled").in("kind", ["vitals", "emergency", "other"]).order("raised_at", { ascending: false }),
+    supabase.from("alerts").select(ALERT_SELECT).neq("status", "handled").in("kind", ["vitals", "emergency", "lab_result", "other"]).order("raised_at", { ascending: false }),
     supabase.from("clients").select("id, full_name, date_of_birth, conditions, locality").order("full_name"),
   ]);
   const list = ((alerts ?? []) as unknown as AlertRow[]).sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "urgent" ? -1 : 1));

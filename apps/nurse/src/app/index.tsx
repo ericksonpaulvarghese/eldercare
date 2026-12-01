@@ -5,9 +5,9 @@ import * as Location from "expo-location";
 import { distanceMetres, googleMapsLink } from "@eldercare/shared";
 import { Banner, Button, Card, colors, s } from "@/components/ui";
 import { loadDay, todayIST } from "@/lib/data";
-import { clearLocalData } from "@/lib/local";
+import { clearLocalData, dismissRejected, rejectedVisits, type RejectedVisit } from "@/lib/local";
 import { unreadCount } from "@/lib/messages";
-import { routeOrder } from "@/lib/payload";
+import { rejectedText, routeOrder } from "@/lib/payload";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import type { DayVisit } from "@/lib/types";
@@ -28,6 +28,7 @@ export default function Today() {
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [questions, setQuestions] = useState<number | null>(null);
+  const [rejected, setRejected] = useState<RejectedVisit[]>([]);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -37,6 +38,7 @@ export default function Today() {
     setFromCache(r.fromCache);
     setUpdatedAt(r.updatedAt);
     setQuestions(await unreadCount().catch(() => null));
+    setRejected(await rejectedVisits());
     setRefreshing(false);
   }, [sync]);
 
@@ -92,6 +94,13 @@ export default function Today() {
           </Text>
         </Card>
       </Pressable>
+
+      {rejected.length > 0 && (
+        <View style={{ gap: 8 }}>
+          {rejected.map((r) => <Banner key={r.visitId} kind="error">{rejectedText(r.clientName, r.error)}</Banner>)}
+          <Button title="I've told the office" kind="secondary" onPress={async () => { await dismissRejected(); setRejected([]); }} />
+        </View>
+      )}
 
       {fromCache && (
         <Banner kind="warn">Offline. Showing the list saved {updatedAt ? new Date(updatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "earlier"}. You can still record visits.</Banner>

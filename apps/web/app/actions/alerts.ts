@@ -3,10 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
+import { DEFAULT_VITAL_RANGES, type VitalKey } from "@eldercare/shared";
+import { RANGE_BOUNDS as BOUND, rangeProblem } from "@/lib/forms";
+import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/server";
 
 function safeBack(path: string, params: Record<string, string>): never {
-  const base = path.startsWith("/") && !path.startsWith("//") ? path : "/";
+  const base = safePath(path);
   redirect(`${base}?${new URLSearchParams(params)}`);
 }
 
@@ -62,7 +65,6 @@ export async function setRangesAction(clientId: string, back: string, fd: FormDa
     bp_systolic: "BP upper (systolic)", bp_diastolic: "BP lower (diastolic)", pulse: "Pulse", spo2: "Oxygen (SpO2)",
     blood_sugar: "Blood sugar", temperature_c: "Temperature",
   };
-  const BOUND: Record<string, string> = { min: "normal low", max: "normal high", urgentMin: "urgent low", urgentMax: "urgent high" };
   const ranges: Record<string, Record<string, number>> = {};
   for (const k of Object.keys(LABELS)) {
     for (const b of Object.keys(BOUND)) {
@@ -72,14 +74,8 @@ export async function setRangesAction(clientId: string, back: string, fd: FormDa
       if (!Number.isFinite(n) || n < 0) safeBack(back, { error: `${LABELS[k]}: ${BOUND[b]} must be a number.` });
       (ranges[k] ??= {})[b] = n;
     }
-    const r = ranges[k];
-    if (!r) continue;
-    const order: [string, string][] = [["urgentMin", "min"], ["min", "max"], ["max", "urgentMax"], ["urgentMin", "urgentMax"]];
-    for (const [lo, hi] of order) {
-      if (r[lo] !== undefined && r[hi] !== undefined && r[lo] >= r[hi]) {
-        safeBack(back, { error: `${LABELS[k]}: ${BOUND[lo]} (${r[lo]}) must be below ${BOUND[hi]} (${r[hi]}).` });
-      }
-    }
+    const problem = rangeProblem(LABELS[k], ranges[k], DEFAULT_VITAL_RANGES[k as VitalKey] as Record<string, number | undefined>);
+    if (problem) safeBack(back, { error: problem });
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_vital_ranges", { p_client: clientId, p_ranges: Object.keys(ranges).length ? ranges : null });

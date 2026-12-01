@@ -90,3 +90,20 @@ export function labStoragePath(d: VisitDraft, lab: LabDraft, file: LabDraft["fil
   const ext = file.mime === "application/pdf" ? "pdf" : file.mime === "image/png" ? "png" : "jpg";
   return `${d.clientId}/${d.visitId}/lab-${lab.id}/${file.id}.${ext}`;
 }
+
+/**
+ * Errors the server will give every time, however often the visit is sent again (the admin
+ * cancelled the visit, or moved the client to another nurse). Retrying these for ever kept the
+ * visit "waiting to sync" and blocked signing out, so they are set aside and shown instead.
+ */
+export function isPermanentSyncError(message: string): boolean {
+  return /visit was cancelled|visit not found|not allowed|is for another client|only an admin can/i.test(message);
+}
+
+/** What to tell the nurse about a visit the server refused. */
+export function rejectedText(clientName: string | null, error: string): string {
+  const who = clientName ? `${clientName}'s visit` : "A visit";
+  if (/cancelled/i.test(error)) return `${who} was cancelled by the office, so it wasn't saved. Please tell the office what you recorded.`;
+  if (/not allowed|only an admin/i.test(error)) return `${who} is no longer assigned to you, so it wasn't saved. Please tell the office what you recorded.`;
+  return `${who} couldn't be saved (${error}). Please tell the office.`;
+}

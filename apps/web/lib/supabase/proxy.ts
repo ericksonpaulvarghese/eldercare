@@ -41,7 +41,8 @@ export async function updateSession(request: NextRequest) {
   if (!signedIn && !PUBLIC_PATHS.some((p) => path.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.search = path === "/" ? "" : `?next=${encodeURIComponent(path)}`;
+    // Keep the query too, so a link like /admin/messages?client=... opens the same thread after sign-in.
+    url.search = path === "/" ? "" : `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
   return response;

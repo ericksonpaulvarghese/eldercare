@@ -20,9 +20,9 @@ export default async function FamilyInvoices() {
             </div>
             <div className="ml-auto text-right">
               <div className="text-lg font-semibold">{inr(i.total_inr)}</div>
-              <div className={`text-xs ${i.status === "overdue" ? "text-red-700" : "text-slate-500"}`}>{i.status === "paid" ? "Paid" : `${i.status === "overdue" ? "Overdue" : "Due"} ${i.due_on}`}</div>
+              <div className={`text-xs ${i.status === "overdue" ? "text-red-700" : "text-slate-500"}`}>{i.status === "paid" ? "Paid" : i.status === "void" ? "Cancelled, nothing to pay" : `${i.status === "overdue" ? "Overdue" : "Due"} ${i.due_on}`}</div>
             </div>
-            {i.status !== "paid" && i.razorpay_payment_link_url && <a className="btn" href={i.razorpay_payment_link_url} target="_blank" rel="noreferrer">Pay now</a>}
+            {(i.status === "sent" || i.status === "overdue") && i.razorpay_payment_link_url && <a className="btn" href={i.razorpay_payment_link_url} target="_blank" rel="noreferrer">Pay now</a>}
           </li>
         ))}
         {!data?.length && <li className="card text-sm text-slate-500">No invoices yet.</li>}
