@@ -101,8 +101,9 @@ exception when raise_exception then
   raise notice 'ok - family cannot mark an invoice paid';
 end $$;
 
--- Reminders day 5 and 10, overdue after due date (due 8 Nov)
+-- Reminders day 5 and 10, overdue after due date (due 8 Nov, as if it was sent on 1 Nov)
 select pg_temp.act_as_system();
+update public.invoices set due_on = '2026-11-08' where id = :'inv';
 select pg_temp.expect(public.invoice_reminders('2026-11-03') = 0, 'no reminder before day 5');
 select pg_temp.expect(public.invoice_reminders('2026-11-05') = 1, 'reminder on day 5');
 select pg_temp.expect(public.invoice_reminders('2026-11-06') = 0, 'only one reminder until day 10');

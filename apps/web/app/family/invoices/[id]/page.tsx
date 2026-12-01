@@ -15,10 +15,11 @@ export default async function FamilyInvoice({ params, searchParams }: { params: 
   const inv = data as unknown as InvoiceData;
   return (
     <>
-      {paid && inv.status !== "paid" && <Notice kind="info">Thank you. Your payment is being confirmed; this page updates within a minute.</Notice>}
+      {paid && inv.status !== "paid" && inv.status !== "void" && <Notice kind="info">Thank you. Your payment is being confirmed; this page updates within a minute.</Notice>}
       {inv.status === "paid" && <Notice kind="ok">Paid. Thank you.</Notice>}
+      {inv.status === "void" && <Notice kind="info">This invoice was cancelled. There is nothing to pay.</Notice>}
       <div className="mb-4 flex gap-2 print:hidden">
-        {inv.status !== "paid" && inv.razorpay_payment_link_url && <a className="btn" href={inv.razorpay_payment_link_url} target="_blank" rel="noreferrer">Pay now</a>}
+        {(inv.status === "sent" || inv.status === "overdue") && inv.razorpay_payment_link_url && <a className="btn" href={inv.razorpay_payment_link_url} target="_blank" rel="noreferrer">Pay now</a>}
         <PrintButton />
       </div>
       <InvoiceView inv={inv} />

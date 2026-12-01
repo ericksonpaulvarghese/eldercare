@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { admin, apiAs, JPEG, newPage, PDF, phoneSession, submit, todayInKochi } from "../helpers";
+import { admin, apiAs, JPEG, newPage, PDF, phoneSession, submit, soonInKochi, todayInKochi } from "../helpers";
 import { PHONES, RAZORPAY_WEBHOOK_SECRET } from "../env";
 
 // One client's whole life in the app, in order: set up by the owner, visited by the nurse,
@@ -79,7 +79,7 @@ test("owner sets up a new client: details, consent, nurse, doctor, medicines, fa
   await pickOption(page, "[name=doctor_id]", "Dr. Mathew");
   await submit(page, "form:has([name=doctor_id]) button");
 
-  const med = "form:has([name=current_stock])";
+  const med = "form:has([name=name]):has([name=current_stock])"; // the add-medicine form (edit forms have stock too)
   for (const [name, dose, timing, perDay, stock] of [["Metformin", "500 mg", "1-0-1 after food", "2", "30"], ["Amlodipine", "5 mg", "1-0-0", "1", "6"]]) {
     await page.fill(`${med} [name=name]`, name);
     await page.fill(`${med} [name=dose]`, dose);
@@ -113,7 +113,7 @@ test("owner books a visit for today and the nurse sees it on her day list", asyn
   await go(page, `/admin/clients/${clientId}`);
   const f = 'form:has-text("One-off visit")';
   await page.fill(`${f} [name=date]`, todayInKochi());
-  await page.fill(`${f} [name=time]`, "09:30");
+  await page.fill(`${f} [name=time]`, soonInKochi());
   await submit(page, 'button:has-text("Add visit")');
 
   const { sb, uid } = await apiAs(PHONES.nurse);

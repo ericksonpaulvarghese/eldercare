@@ -60,7 +60,12 @@ export async function loadMedicines(clientId: string): Promise<Medicine[]> {
   return cached?.value ?? [];
 }
 
-export async function findVisit(visitId: string): Promise<DayVisit | null> {
-  const cached = await cacheGet<DayVisit[]>(visitsKey(todayIST()));
-  return cached?.value.find((v) => v.id === visitId) ?? null;
+/** A visit from the phone's copy of today's list, or of the past week (a visit recorded offline yesterday). */
+export async function findVisit(visitId: string, now = new Date()): Promise<DayVisit | null> {
+  for (let back = 0; back < 7; back++) {
+    const cached = await cacheGet<DayVisit[]>(visitsKey(todayIST(new Date(now.getTime() - back * 864e5))));
+    const hit = cached?.value.find((v) => v.id === visitId);
+    if (hit) return hit;
+  }
+  return null;
 }

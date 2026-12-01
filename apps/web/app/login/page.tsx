@@ -2,14 +2,17 @@ import { redirect } from "next/navigation";
 import Image from "next/image";
 import { APP_NAME } from "@/lib/brand";
 import { getAccount, HOME_FOR_ROLE } from "@/lib/auth";
+import { safePath } from "@/lib/safe-path";
 import LoginForm from "./login-form";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
-  const { next, error } = await searchParams;
+  const { next: rawNext, error } = await searchParams;
+  // Only ever continue to a page on this site, never to "//other-site.example".
+  const next = safePath(rawNext);
   const account = await getAccount();
   // Already signed in with a working account: go straight in instead of showing the form again.
   if (account.kind === "ok" && account.profile.is_active) {
-    redirect(next && next.startsWith("/") && next !== "/" ? next : HOME_FOR_ROLE[account.profile.role]);
+    redirect(next !== "/" ? next : HOME_FOR_ROLE[account.profile.role]);
   }
   return (
     <main className="flex min-h-screen p-4">
@@ -38,7 +41,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             Ask for a new email and type the code from it below instead.
           </p>
         )}
-        <LoginForm next={next && next.startsWith("/") ? next : "/"} />
+        <LoginForm next={next} />
       </div>
     </main>
   );

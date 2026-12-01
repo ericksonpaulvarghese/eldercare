@@ -60,3 +60,22 @@ describe("lab reports", () => {
     expect(labStoragePath(base, lab, lab.files[0])).toBe("c1/v1/lab-l1/f1.pdf");
   });
 });
+
+import { isPermanentSyncError, rejectedText } from "./payload";
+
+describe("isPermanentSyncError", () => {
+  it("sets aside visits the server will always refuse", () => {
+    expect(isPermanentSyncError("visit was cancelled")).toBe(true);
+    expect(isPermanentSyncError("not allowed")).toBe(true);
+    expect(isPermanentSyncError("visit not found")).toBe(true);
+  });
+  it("keeps retrying network and server hiccups", () => {
+    expect(isPermanentSyncError("Network request failed")).toBe(false);
+    expect(isPermanentSyncError("JWT expired")).toBe(false);
+    expect(isPermanentSyncError("FetchError: timeout")).toBe(false);
+  });
+  it("tells the nurse what happened in plain words", () => {
+    expect(rejectedText("Mary Joseph", "visit was cancelled")).toMatch(/Mary Joseph's visit was cancelled by the office/);
+    expect(rejectedText(null, "not allowed")).toMatch(/A visit is no longer assigned to you/);
+  });
+});

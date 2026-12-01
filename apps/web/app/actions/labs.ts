@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
+import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/server";
 
 function back(path: string, params: Record<string, string>): never {
-  const base = path.startsWith("/") && !path.startsWith("//") ? path : "/";
+  const base = safePath(path);
   redirect(`${base}?${new URLSearchParams(params)}`);
 }
 

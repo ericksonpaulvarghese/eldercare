@@ -1,12 +1,13 @@
 import { File } from "expo-file-system";
-import { buildLabPayload, buildSubmitPayload, labStoragePath } from "./payload";
-import { outboxDone, outboxFailed, outboxItems, saveDraft } from "./local";
+import { buildLabPayload, buildSubmitPayload, isPermanentSyncError, labStoragePath } from "./payload";
+import { cacheGet, outboxDone, outboxFailed, outboxItems, outboxReject, saveDraft, visitsKey } from "./local";
 import { supabase } from "./supabase";
 import type { VisitDraft } from "./types";
 
 export interface SyncResult {
   sent: number;
   failed: number;
+  rejected: number;
   flags: { visitId: string; alerts: number }[];
 }
 
@@ -39,13 +40,23 @@ async function uploadLabs(d: VisitDraft): Promise<void> {
   }
 }
 
+/** The client's name from any cached day list, for a readable message. */
+async function clientNameFor(visitId: string): Promise<string | null> {
+  for (let back = 0; back < 7; back++) {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() - back * 864e5));
+    const hit = (await cacheGet<{ id: string; full_name: string }[]>(visitsKey(day)))?.value.find((v) => v.id === visitId);
+    if (hit) return hit.full_name;
+  }
+  return null;
+}
+
 let running: Promise<SyncResult> | null = null;
 
 /** Uploads every queued visit. Safe to call often; only one run happens at a time. */
 export function syncNow(): Promise<SyncResult> {
   if (running) return running;
   running = (async () => {
-    const result: SyncResult = { sent: 0, failed: 0, flags: [] };
+    const result: SyncResult = { sent: 0, failed: 0, rejected: 0, flags: [] };
     for (const item of await outboxItems()) {
       const json = JSON.stringify(item.draft);
       try {
@@ -59,8 +70,14 @@ export function syncNow(): Promise<SyncResult> {
         const alerts = (data as { alerts_created?: number } | null)?.alerts_created ?? 0;
         if (alerts) result.flags.push({ visitId: item.visit_id, alerts });
       } catch (e) {
-        result.failed++;
-        await outboxFailed(item.visit_id, e instanceof Error ? e.message : String(e));
+        const message = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
+        if (isPermanentSyncError(message)) {
+          result.rejected++;
+          await outboxReject(item.visit_id, await clientNameFor(item.visit_id), message);
+        } else {
+          result.failed++;
+          await outboxFailed(item.visit_id, message);
+        }
       }
     }
     return result;

@@ -85,7 +85,18 @@ export async function updateMemberAction(id: string, fd: FormData) {
   const role = String(fd.get("role")) as UserRole;
   const isActive = fd.get("is_active") === "on";
   const cap = Number(fd.get("max_active_clients") || 0) || null;
+  if (!STAFF_ROLES.includes(role)) back({ error: "Pick a role." });
   const supabase = await createClient();
+  // A nurse who is switched off or moved to another role would keep their clients, and those
+  // clients' visits would go to someone who no longer sees them. Move the clients first.
+  const { data: current } = await supabase.from("profiles").select("role, full_name").eq("id", id).maybeSingle();
+  if (current?.role === "nurse" && (!isActive || role !== "nurse")) {
+    const { count } = await supabase.from("clients").select("id", { count: "exact", head: true })
+      .eq("primary_nurse_id", id).in("status", ["draft", "active", "paused"]);
+    if (count) {
+      back({ error: `${current.full_name || "This nurse"} still looks after ${count} client${count > 1 ? "s" : ""}. Assign ${count > 1 ? "them" : "it"} to another nurse first (open each client, Primary nurse).` });
+    }
+  }
   const { error } = await supabase.rpc("admin_update_profile", {
     p_id: id, p_role: role, p_is_active: isActive, p_max_active_clients: cap,
   });

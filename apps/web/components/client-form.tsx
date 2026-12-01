@@ -133,7 +133,7 @@ export default function ClientForm({ client, plans, action, submitLabel }: {
             <select id="plan_id" name="plan_id" className="input" defaultValue={val("plan_id", c.plan_id)}>
               <option value="">No plan yet</option>
               {plans.map((p) => (
-                <option key={p.id} value={p.id}>{p.name} (₹{Number(p.monthly_price_inr).toLocaleString("en-IN")}/month)</option>
+                <option key={p.id} value={p.id}>{p.name} (₹{Number(p.monthly_price_inr).toLocaleString("en-IN")}/month){p.is_active ? "" : ", no longer offered"}</option>
               ))}
             </select>
             <p className="mt-1 text-xs text-slate-500">Needed before activation.</p>

@@ -100,3 +100,26 @@ export function activationGaps(c: { consent_document_path?: string | null; plan_
   if (c.latitude === null || c.latitude === undefined || c.longitude === null || c.longitude === undefined) gaps.push("add the map pin (Edit profile)");
   return gaps;
 }
+
+export const RANGE_BOUNDS: Record<string, string> = { min: "normal low", max: "normal high", urgentMin: "urgent low", urgentMax: "urgent high" };
+
+/**
+ * Checks a vital's normal and urgent limits are in order (urgent low < normal low < normal high <
+ * urgent high). Limits left blank use the default, so they are checked too: "normal high 200" with
+ * the default "urgent high 180" would make 190 urgent but 170 fine. Returns the problem, or null.
+ */
+export function rangeProblem(label: string, set: Record<string, number> | undefined, defaults: Record<string, number | undefined>): string | null {
+  if (!set) return null;
+  const merged: Record<string, number | undefined> = { ...defaults, ...set };
+  const order: [string, string][] = [["urgentMin", "min"], ["min", "max"], ["max", "urgentMax"], ["urgentMin", "max"], ["min", "urgentMax"], ["urgentMin", "urgentMax"]];
+  for (const [lo, hi] of order) {
+    if (set[lo] === undefined && set[hi] === undefined) continue; // both defaults: fine as shipped
+    const a = merged[lo];
+    const b = merged[hi];
+    if (a !== undefined && b !== undefined && a >= b) {
+      const name = (k: string, v: number) => `${RANGE_BOUNDS[k]} (${v}${set[k] === undefined ? ", the default" : ""})`;
+      return `${label}: ${name(lo, a)} must be below ${name(hi, b)}.`;
+    }
+  }
+  return null;
+}

@@ -58,12 +58,13 @@ export default function VisitScreen() {
   const [showEmergency, setShowEmergency] = useState(false);
   const [addingLab, setAddingLab] = useState(false);
   const loaded = useRef(false);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     (async () => {
       const v = await findVisit(id);
       setVisit(v);
-      if (!v) return;
+      if (!v) return setNotFound(true);
       setMeds(await loadMedicines(v.client_id));
       setDraft(
         (await getDraft(id)) ?? {
@@ -87,7 +88,7 @@ export default function VisitScreen() {
   const flagFor = (k: string) => flags.find((f) => f.key === (k as VitalKey));
 
   if (!visit || !draft) {
-    return visit === null && loaded.current ? (
+    return notFound ? (
       <View style={[s.screen, s.content]}><Banner kind="error">Visit not found on this phone. Go back and pull to refresh.</Banner></View>
     ) : (
       <ActivityIndicator style={{ flex: 1 }} color={colors.brand} />

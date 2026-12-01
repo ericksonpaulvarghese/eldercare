@@ -38,11 +38,13 @@ export default function ClientMedicines({ medicines, add, save, stop }: {
               </div>
               <details className="mt-1">
                 <summary className="cursor-pointer text-xs text-brand-700 underline">Change or stop</summary>
-                <form action={save(m.id)} className="mt-2 grid gap-2 sm:grid-cols-5">
-                  <input name="dose" defaultValue={m.dose} className="input" placeholder="Dose" />
-                  <input name="timing" defaultValue={m.timing} className="input" placeholder="Timing" />
-                  <input name="doses_per_day" type="number" step="0.5" min="0.5" defaultValue={m.doses_per_day} className="input" />
-                  <input name="reason" className="input" placeholder="Reason for change" required />
+                <form action={save(m.id)} className="mt-2 grid gap-2 sm:grid-cols-6">
+                  <input name="dose" defaultValue={m.dose} className="input" placeholder="Dose" aria-label="Dose" />
+                  <input name="timing" defaultValue={m.timing} className="input" placeholder="Timing" aria-label="Timing" />
+                  <input name="doses_per_day" type="number" step="0.5" min="0.5" defaultValue={m.doses_per_day} className="input" aria-label="Doses per day" />
+                  {/* After a refill the stock must be correctable here, or the low-stock warning never goes away. */}
+                  <input name="current_stock" type="number" min="0" defaultValue={m.current_stock ?? ""} className="input" placeholder="Tablets in stock" aria-label="Tablets in stock" />
+                  <input name="reason" className="input" placeholder="Reason, e.g. refill bought" aria-label="Reason for change" required />
                   <SubmitButton className="btn-secondary">Save</SubmitButton>
                 </form>
                 <form action={stop(m.id)} className="mt-2 flex gap-2">
