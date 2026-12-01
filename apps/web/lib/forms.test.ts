@@ -69,3 +69,18 @@ describe("parseLatLng", () => {
   it("reads pasted Google Maps coordinates", () => expect(parseLatLng("9.9312, 76.2673")).toEqual({ lat: 9.9312, lng: 76.2673 }));
   it("returns null for text", () => expect(parseLatLng("Kakkanad")).toBeNull());
 });
+
+import { pinProblem } from "./forms";
+describe("parseLatLng with Google Maps links", () => {
+  it("reads the pin from a place link", () =>
+    expect(parseLatLng("https://www.google.com/maps/place/Rose+Villa/@9.9300,76.2600,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d9.9312!4d76.2673")).toEqual({ lat: 9.9312, lng: 76.2673 }));
+  it("reads q= links", () => expect(parseLatLng("https://maps.google.com/?q=9.9312,76.2673")).toEqual({ lat: 9.9312, lng: 76.2673 }));
+  it("reads @ links", () => expect(parseLatLng("https://www.google.com/maps/@9.9312,76.2673,15z")).toEqual({ lat: 9.9312, lng: 76.2673 }));
+  it("refuses a link with no location in it", () => expect(parseLatLng("https://maps.app.goo.gl/abc123")).toBeNull());
+});
+describe("pinProblem", () => {
+  it("accepts Kochi", () => expect(pinProblem({ lat: 9.93, lng: 76.26 })).toBeNull());
+  it("catches swapped numbers", () => expect(pinProblem({ lat: 76.26, lng: 9.93 })).toMatch(/swapped/));
+  it("catches places outside India", () => expect(pinProblem({ lat: 51.5, lng: -0.12 })).toMatch(/outside India/));
+  it("explains what to paste", () => expect(pinProblem(null)).toMatch(/long-press/));
+});
