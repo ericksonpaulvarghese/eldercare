@@ -22,6 +22,7 @@ jobs:
     env:
       # Public values (the same ones the website ships to every browser), not secrets.
       EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://zvlufdejjhxzbcqsgoxh.supabase.co' }}
+      EXPO_PUBLIC_SMS_SIGNIN: ${{ vars.SMS_SIGNIN || 'off' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_tbvjNIW12TtyDe4ujby6Fg_stYOzihI' }}
     steps:
       - uses: actions/checkout@v4

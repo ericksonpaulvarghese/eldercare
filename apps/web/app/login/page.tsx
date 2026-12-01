@@ -3,6 +3,7 @@ import Image from "next/image";
 import { APP_NAME } from "@/lib/brand";
 import { getAccount, HOME_FOR_ROLE } from "@/lib/auth";
 import LoginForm from "./login-form";
+import { smsSignInEnabled } from "@/lib/signin";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;
@@ -17,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <h1 className="mb-4 flex justify-center">
           <Image src="/brand/logo-stacked.png" alt={APP_NAME} width={224} height={175} priority data-testid="login-logo" className="h-auto w-56 max-w-full" style={{ width: 224, height: "auto" }} />
         </h1>
-        <p className="mb-6 text-center text-sm text-slate-500">Sign in with your mobile number or email</p>
+        <p className="mb-6 text-center text-sm text-slate-500">{smsSignInEnabled() ? "Sign in with your mobile number or email" : "Sign in with the email address you were invited with"}</p>
         {account.kind === "no_profile" && (
           <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
             <p className="font-medium">You are signed in as {account.email ?? account.phone}, but this account can&apos;t be opened.</p>
