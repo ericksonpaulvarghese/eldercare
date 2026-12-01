@@ -1,4 +1,6 @@
 import { evaluateVitals, formatInZone, type VitalRanges } from "@eldercare/shared";
+import Link from "next/link";
+import { LAB_RESULT_COLUMNS, LabResultCard, signLabFiles, type LabResultRow } from "@/components/lab-results";
 import { createClient } from "@/lib/supabase/server";
 
 const MED_STYLE: Record<string, string> = {
@@ -7,11 +9,16 @@ const MED_STYLE: Record<string, string> = {
   refused: "bg-red-100 text-red-700",
 };
 
-/** Visit timeline with vitals, medicines, notes, photos and doctor notes (US-24). */
-export default async function ClientTimeline({ clientId, timeZone, days = 30 }: { clientId: string; timeZone: string; days?: number }) {
+/**
+ * Visit timeline with vitals, medicines, notes, photos, lab results and doctor notes (US-24).
+ * askBase (family view) adds "Ask a question" links that open the message thread on that item.
+ */
+export default async function ClientTimeline({ clientId, timeZone, days = 30, askBase }: {
+  clientId: string; timeZone: string; days?: number; askBase?: string;
+}) {
   const supabase = await createClient();
   const since = new Date(Date.now() - days * 86400000).toISOString();
-  const [{ data: visits }, { data: client }, { data: doctorNotes }] = await Promise.all([
+  const [{ data: visits }, { data: client }, { data: doctorNotes }, { data: labData }] = await Promise.all([
     supabase
       .from("visits")
       .select("id, scheduled_at, status, check_in_at, check_out_at, notes, nurse_summary, nurse:profiles!visits_nurse_id_fkey(full_name), vitals(*), visit_photos(id, storage_path), medicine_checks(status, remaining_count, medicine:medicines(name))")
@@ -22,7 +29,10 @@ export default async function ClientTimeline({ clientId, timeZone, days = 30 }: 
       .order("scheduled_at", { ascending: false }),
     supabase.from("clients").select("vital_ranges").eq("id", clientId).single(),
     supabase.from("doctor_notes").select("advice, prescription_change, created_at, doctor:profiles(full_name)").eq("client_id", clientId).gte("created_at", since),
+    supabase.from("lab_results").select(LAB_RESULT_COLUMNS).eq("client_id", clientId).gte("created_at", since).order("created_at", { ascending: false }),
   ]);
+  const labs = (labData ?? []) as unknown as LabResultRow[];
+  const labSigned = await signLabFiles(labs);
   const ranges = (client?.vital_ranges ?? null) as VitalRanges | null;
 
   // Short-lived signed links: photos stay private (US-13).
@@ -94,8 +104,20 @@ export default async function ClientTimeline({ clientId, timeZone, days = 30 }: 
               )}
             </div>
           )}
+          {askBase && v.status === "completed" && (
+            <Link href={`${askBase}&visit=${v.id}`} className="mt-3 inline-block text-xs font-medium text-brand-700 hover:underline">
+              Ask a question about this visit
+            </Link>
+          )}
         </article>
       ),
+    });
+  }
+  for (const r of labs) {
+    items.push({
+      at: r.created_at,
+      key: `lab-${r.id}`,
+      node: <LabResultCard r={r} signed={labSigned} timeZone={timeZone} askHref={askBase ? `${askBase}&lab=${r.id}` : undefined} />,
     });
   }
   for (const n of doctorNotes ?? []) {

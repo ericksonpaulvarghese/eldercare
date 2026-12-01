@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 // US-26: family messages inbox.
-export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ client?: string; error?: string }> }) {
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ client?: string; error?: string; ok?: string }> }) {
   const me = await requireRole("admin");
   const sp = await searchParams;
   const supabase = await createClient();
@@ -29,8 +29,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Messages" subtitle="Questions from families" />
+      <PageHeader title="Messages" subtitle="Questions from families. The client's nurse sees and can answer them too." />
       {sp.error && <Notice kind="error">{sp.error}</Notice>}
+      {sp.ok && <Notice kind="ok">Reply sent. The family has been told.</Notice>}
       <div className="grid gap-4 md:grid-cols-3">
         <ul className="card divide-y divide-slate-100 p-0">
           {[...threads.entries()].map(([id, t]) => (

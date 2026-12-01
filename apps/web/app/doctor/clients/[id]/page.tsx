@@ -4,6 +4,8 @@ import { Notice, PageHeader } from "@/components/app-shell";
 import ClientMedicines, { type MedicineRow } from "@/components/client-medicines";
 import ClientTimeline from "@/components/client-timeline";
 import ClientTrends from "@/components/client-trends";
+import LabResultForm from "@/components/lab-result-form";
+import LabResults from "@/components/lab-results";
 import RangesForm from "@/components/ranges-form";
 import { setRangesAction } from "@/app/actions/alerts";
 import { saveMedicineAction, stopMedicineAction } from "@/app/admin/clients/actions";
@@ -28,6 +30,11 @@ export default async function DoctorClient({ params, searchParams }: { params: P
       {(c.allergies as string[]).length > 0 && <Notice kind="warn">Allergies: {(c.allergies as string[]).join(", ")}</Notice>}
       <div className="space-y-6">
         <ClientTrends clientId={id} timeZone={me.timezone} days={90} />
+        <section className="card" id="labs">
+          <h2 className="mb-3 font-medium">Lab results</h2>
+          <div className="mb-4"><LabResultForm clientId={id} /></div>
+          <LabResults clientId={id} timeZone={me.timezone} limit={20} />
+        </section>
         <RangesForm ranges={c.vital_ranges as VitalRanges | null} action={setRangesAction.bind(null, id, back)} />
         <ClientMedicines medicines={(meds ?? []) as MedicineRow[]}
           add={saveMedicineAction.bind(null, id, null)}

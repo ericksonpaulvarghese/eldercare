@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageFrom, distanceMetres, evaluateLabValue, evaluateVitals, formatInZone, labRangeText, toE164, worstSeverity } from "./index";
+import { ageFrom, blankLabValue, buildLabValues, distanceMetres, evaluateLabValue, evaluateVitals, formatInZone, labFilePath, labRangeText, toE164, worstSeverity, type LabValueDraft } from "./index";
 
 describe("toE164", () => {
   it("treats 10 digits as Indian", () => expect(toE164("98470 12345")).toBe("+919847012345"));
@@ -87,5 +87,30 @@ describe("evaluateLabValue", () => {
     expect(labRangeText(70, 110)).toBe("70 to 110");
     expect(labRangeText(null, 200)).toBe("up to 200");
     expect(labRangeText(40, undefined)).toBe("40 or more");
+  });
+});
+
+describe("buildLabValues", () => {
+  const row = (p: Partial<LabValueDraft>): LabValueDraft => ({ ...blankLabValue(), ...p });
+  it("skips empty rows and fills names from the list", () => {
+    expect(buildLabValues([row({ key: "hba1c", value: "8.1" }), row({})])).toEqual({
+      values: [{ key: "hba1c", name: null, value: 8.1, unit: "%", ref_min: null, ref_max: null }], abnormal: 1,
+    });
+  });
+  it("keeps an other test with its printed range", () => {
+    expect(buildLabValues([row({ key: "other", name: "ESR", value: "12", unit: "mm/hr", refMax: "20" })])).toEqual({
+      values: [{ key: null, name: "ESR", value: 12, unit: "mm/hr", ref_min: null, ref_max: 20 }], abnormal: 0,
+    });
+  });
+  it("explains bad rows", () => {
+    expect(buildLabValues([row({ key: "hba1c", value: "high" })])).toEqual({ error: "HbA1c: enter the result as a number." });
+    expect(buildLabValues([row({ key: "other", value: "3" })])).toEqual({ error: "Value 1: choose a test or type its name." });
+    expect(buildLabValues([row({ key: "tsh", value: "3", refMin: "5", refMax: "1" })])).toEqual({ error: "TSH (thyroid): range low must be below range high." });
+  });
+});
+
+describe("labFilePath", () => {
+  it("keeps files in the client's folder with a safe name", () => {
+    expect(labFilePath("c1", "r1", "Blood Report (Nov).PDF")).toMatch(/^c1\/r1\/blood-report-nov-[a-z0-9]+\.pdf$/);
   });
 });

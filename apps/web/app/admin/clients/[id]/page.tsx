@@ -2,12 +2,15 @@ import SubmitButton from "@/components/submit-button";
 import { activationGaps } from "@/lib/forms";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ageFrom, googleMapsLink, type Client, type Plan } from "@eldercare/shared";
+import { ageFrom, formatInZone, googleMapsLink, type Client, type Plan } from "@eldercare/shared";
 import { Notice, PageHeader, StatusBadge } from "@/components/app-shell";
 import ClientForm from "@/components/client-form";
 import ClientMedicines, { type MedicineRow } from "@/components/client-medicines";
 import ClientVisits, { type VisitRow } from "@/components/client-visits";
 import InviteShare from "@/components/invite-share";
+import LabResultForm from "@/components/lab-result-form";
+import LabResults from "@/components/lab-results";
+import { deleteLabResultAction } from "@/app/actions/labs";
 import { createClient } from "@/lib/supabase/server";
 import {
   addEmergencyContactAction,
@@ -145,6 +148,21 @@ export default async function ClientDetail({ params, searchParams }: { params: P
               save={(medId) => saveMedicineAction.bind(null, id, medId)}
               stop={(medId) => stopMedicineAction.bind(null, id, medId)}
             />
+
+            <section className="card" id="labs">
+              <h2 className="mb-3 font-medium">Lab results</h2>
+              <div className="mb-4">
+                <LabResultForm clientId={id} visits={((recent.data ?? []) as unknown as VisitRow[])
+                  .filter((v) => v.status === "completed")
+                  .map((v) => ({ id: v.id, label: `Visit ${formatInZone(v.check_in_at ?? v.scheduled_at, "Asia/Kolkata")}` }))} />
+              </div>
+              <LabResults clientId={id} timeZone="Asia/Kolkata" limit={10}
+                actions={(r) => (
+                  <form action={deleteLabResultAction.bind(null, r.id, `/admin/clients/${id}`)}>
+                    <SubmitButton className="text-xs text-red-700 hover:underline">Remove</SubmitButton>
+                  </form>
+                )} />
+            </section>
 
             <section className="card">
               <h2 className="mb-3 font-medium">Family members</h2>
