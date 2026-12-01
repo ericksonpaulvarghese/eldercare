@@ -13,16 +13,30 @@ const sendFailure = (msg: string) => (/error sending|smtp|unexpected_failure/i.t
 
 // Supabase refuses a new code if one was sent moments ago. That is not a failure: the last code still works.
 const isTooSoon = (msg: string) => /security purposes|only request this after/i.test(msg);
+// Only people the care team invited (or who already have an account) get a code.
+const NOT_INVITED = "This email is not registered. Use the email address the care team invited, or ask them to send you an invite.";
+const NOT_INVITED_PHONE = "This mobile number is not registered. Use the number the care team invited, or ask them to send you an invite.";
+
+/** False only when the database says no; if the check itself fails, let Supabase decide. */
+async function known(target: { email?: string; phone?: string }): Promise<boolean> {
+  const { data, error } = await createClient().rpc("can_sign_in", { p_email: target.email ?? null, p_phone: target.phone ?? null });
+  return error ? true : data !== false;
+}
+
 const tooSoonMessage = (msg: string, via: "SMS" | "email") => {
   const secs = Number(msg.match(/after (\d+) second/)?.[1] ?? 0);
   return `We sent you a code a moment ago. Type the code from the newest ${via} below.${secs > 0 ? ` You can ask for a new one in ${secs} seconds.` : ""}`;
 };
 
-export default function LoginForm({ next }: { next: string }) {
+/**
+ * Sign-in with a code. On an invite page, `invitedEmail` fixes the address: the code goes to the
+ * email the invite was sent to, and the person can't type another one.
+ */
+export default function LoginForm({ next, invitedEmail }: { next: string; invitedEmail?: string }) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>(smsSignInEnabled() ? "phone" : "email");
+  const [mode, setMode] = useState<Mode>(smsSignInEnabled() && !invitedEmail ? "phone" : "email");
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(invitedEmail ?? "");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,7 +54,9 @@ export default function LoginForm({ next }: { next: string }) {
     return Boolean(data.session);
   }
 
-  function finish() {
+  async function finish() {
+    // Accept any invite sent to this person after their account already existed.
+    await createClient().rpc("claim_invitations").then(() => undefined, () => undefined);
     router.replace(next);
     router.refresh();
   }
@@ -60,6 +76,10 @@ export default function LoginForm({ next }: { next: string }) {
     const e164 = toE164(phone);
     if (!e164) return setError("Enter a valid mobile number, with country code if outside India (e.g. +971...).");
     setBusy(true);
+    if (!(await known({ phone: e164 }))) {
+      setBusy(false);
+      return setError(NOT_INVITED_PHONE);
+    }
     const { error } = await createClient().auth.signInWithOtp({ phone: e164 });
     setBusy(false);
     if (error && !isTooSoon(error.message)) return setError(error.message);
@@ -96,13 +116,12 @@ export default function LoginForm({ next }: { next: string }) {
       createClient().auth.setSession({ access_token, refresh_token }).then(({ error }) => {
         if (error) return setError(error.message);
         window.history.replaceState(null, "", window.location.pathname);
-        router.replace(next);
-        router.refresh();
+        finish();
       });
     } else if (hash.get("error_description")) {
       setError(`Sign-in link problem: ${hash.get("error_description")}. Please send a new email.`);
     }
-  }, [next, router]);
+  }, []);
 
   async function verifyEmailCode(e: React.FormEvent) {
     e.preventDefault();
@@ -129,6 +148,10 @@ export default function LoginForm({ next }: { next: string }) {
     e.preventDefault();
     setError(null);
     setBusy(true);
+    if (!invitedEmail && !(await known({ email: email.trim() }))) {
+      setBusy(false);
+      return setError(NOT_INVITED);
+    }
     const { error } = await createClient().auth.signInWithOtp({
       email: email.trim(),
       options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
@@ -147,7 +170,7 @@ export default function LoginForm({ next }: { next: string }) {
 
   return (
     <div className="card">
-      {smsSignInEnabled() && <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-sm">
+      {smsSignInEnabled() && !invitedEmail && <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-sm">
         {(["phone", "email"] as Mode[]).map((m) => (
           <button
             key={m}
@@ -196,13 +219,26 @@ export default function LoginForm({ next }: { next: string }) {
           <button type="button" className="btn-secondary w-full" disabled={busy || waitSecs > 0} onClick={sendEmailLink}>
             {waitSecs > 0 ? `Send a new code (in ${waitSecs}s)` : "Send a new code"}
           </button>
-          <button type="button" className="w-full text-sm text-slate-500 underline" onClick={() => { setEmailSent(false); setCode(""); setMessage(null); setError(null); }}>
-            Use a different email
-          </button>
+          {!invitedEmail && (
+            <button type="button" className="w-full text-sm text-slate-500 underline" onClick={() => { setEmailSent(false); setCode(""); setMessage(null); setError(null); }}>
+              Use a different email
+            </button>
+          )}
         </form>
       )}
 
-      {mode === "email" && !emailSent && (
+      {mode === "email" && !emailSent && invitedEmail && (
+        <form onSubmit={sendEmailLink} className="space-y-4">
+          <div>
+            <p className="label">Your email</p>
+            <p className="rounded-lg bg-slate-50 px-3 py-2 font-medium" data-testid="invited-email">{invitedEmail}</p>
+            <p className="mt-1 text-xs text-slate-500">This is the email the care team invited. We&apos;ll send your sign-in code there.</p>
+          </div>
+          <button className="btn w-full" disabled={busy}>{busy ? "Sending..." : "Send my sign-in code"}</button>
+        </form>
+      )}
+
+      {mode === "email" && !emailSent && !invitedEmail && (
         <form onSubmit={sendEmailLink} className="space-y-4">
           <div>
             <label className="label" htmlFor="email">Email</label>
