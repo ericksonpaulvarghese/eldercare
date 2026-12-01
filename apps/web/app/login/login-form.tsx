@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toE164 } from "@eldercare/shared";
 import { createClient } from "@/lib/supabase/client";
+import { smsSignInEnabled } from "@/lib/signin";
 
 type Mode = "phone" | "email";
 
@@ -16,7 +17,7 @@ const tooSoonMessage = (msg: string, via: "SMS" | "email") => {
 
 export default function LoginForm({ next }: { next: string }) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("phone");
+  const [mode, setMode] = useState<Mode>(smsSignInEnabled() ? "phone" : "email");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");

@@ -8,6 +8,7 @@ import ClientForm from "@/components/client-form";
 import ClientMedicines, { type MedicineRow } from "@/components/client-medicines";
 import ClientVisits, { type VisitRow } from "@/components/client-visits";
 import InviteShare from "@/components/invite-share";
+import { smsSignInEnabled } from "@/lib/signin";
 import LabResultForm from "@/components/lab-result-form";
 import LabResults from "@/components/lab-results";
 import { deleteLabResultAction } from "@/app/actions/labs";
@@ -196,7 +197,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
               <form action={inviteFamilyAction.bind(null, id)} className="grid gap-3 sm:grid-cols-2">
                 <input name="full_name" className="input" placeholder="Name (e.g. Anil, son in Dubai)" required />
                 <input name="phone" className="input" placeholder="Mobile with country code" inputMode="tel" />
-                <input name="email" type="email" className="input" placeholder="Email (optional)" />
+                <input name="email" type="email" className="input" placeholder={smsSignInEnabled() ? "Email (optional)" : "Email (needed to sign in)"} required={!smsSignInEnabled()} />
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_billing_contact" /> Billing contact</label>
                 <div className="sm:col-span-2"><SubmitButton className="btn-secondary">Invite family member</SubmitButton></div>
               </form>
