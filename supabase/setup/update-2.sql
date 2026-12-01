@@ -1,4 +1,4 @@
--- ZELFX Evergreen: database update 2 (30 Nov 2026). Safe to run more than once. Deletes nothing.
+-- ZELFX Nursly: database update 2 (30 Nov 2026). Safe to run more than once. Deletes nothing.
 -- Open Supabase > SQL Editor > New query, paste all of this, click Run.
 
 -- Lets the admin fill in the name of someone who signed in before they were invited

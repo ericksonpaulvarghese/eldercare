@@ -1,4 +1,4 @@
--- ZELFX Evergreen: ONE-FILE FIRST-TIME SETUP. Safe to run again if it fails half way.
+-- ZELFX Nursly: ONE-FILE FIRST-TIME SETUP. Safe to run again if it fails half way.
 -- WARNING: the first part wipes the public schema. Use it only for the first setup, never after going live.
 
 drop trigger if exists on_auth_user_created on auth.users;
@@ -1876,9 +1876,9 @@ where not exists (select 1 from public.plans);
 -- You can then sign in with either. Email sign-in works straight away; phone OTP needs an SMS provider.
 insert into public.invitations (role, full_name, phone, email) values ('admin', 'Erickson', '+91XXXXXXXXXX', 'you@example.com');
 
-select 'Setup finished. ZELFX Evergreen is ready.' as result;
+select 'Setup finished. ZELFX Nursly is ready.' as result;
 
--- ZELFX Evergreen: database update 3 (1 Dec 2026). Safe to run more than once. Deletes nothing.
+-- ZELFX Nursly: database update 3 (1 Dec 2026). Safe to run more than once. Deletes nothing.
 -- Adds lab results (report uploads with key values) and family questions that the nurse answers.
 -- Open Supabase > SQL Editor > New query, paste all of this, click Run.
 

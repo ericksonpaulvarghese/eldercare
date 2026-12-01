@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "ZELFX Evergreen Nurse",
-    "slug": "zelfx-evergreen-nurse",
+    "name": "ZELFX Nursly",
+    "slug": "zelfx-nursly-nurse",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.zelfx.evergreen.nurse"
+      "bundleIdentifier": "com.zelfx.nursly.nurse"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.zelfx.evergreen.nurse",
+      "package": "com.zelfx.nursly.nurse",
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
@@ -44,7 +44,7 @@
         }
       ]
     ],
-    "scheme": "zelfx-evergreen-nurse",
+    "scheme": "zelfx-nursly-nurse",
     "extra": {
       "supabaseUrl": "",
       "supabaseAnonKey": ""

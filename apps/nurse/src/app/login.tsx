@@ -72,7 +72,7 @@ export default function Login() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[s.screen, { justifyContent: "center", padding: 24, gap: 16 }]}>
       <View style={{ gap: 4, marginBottom: 8, alignItems: "center" }}>
-        <Image source={require("../../assets/logo-stacked.png")} accessibilityLabel="Evergreen by ZELFX" style={{ width: 200, height: 156 }} resizeMode="contain" />
+        <Image source={require("../../assets/logo-stacked.png")} accessibilityLabel="Nursly by ZELFX" style={{ width: 150, height: 191 }} resizeMode="contain" />
         <Text style={{ fontSize: 20, fontWeight: "700", color: colors.ink, marginTop: 8 }}>Nurse app</Text>
         <Text style={s.muted}>{SMS_ON ? "Sign in with your email or mobile number" : "Sign in with the email the care team invited"}</Text>
       </View>

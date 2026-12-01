@@ -1,4 +1,4 @@
--- ZELFX Evergreen: database update 4 (1 Dec 2026). Safe to run more than once. Deletes nothing.
+-- ZELFX Nursly: database update 4 (1 Dec 2026). Safe to run more than once. Deletes nothing.
 -- Fixes from the full QA sweep: the schedule follows changed visit days, a late check-in closes
 -- its 'Visit not started' alert, and a sent invoice always gives at least 7 days to pay.
 -- Open Supabase > SQL Editor > New query, paste all of this, click Run.

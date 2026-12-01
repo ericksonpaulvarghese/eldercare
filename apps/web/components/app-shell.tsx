@@ -15,7 +15,7 @@ export default function AppShell({ profile, nav, children }: { profile: Profile;
       <header className="border-b-4 border-accent bg-ink text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/" aria-label={APP_NAME} className="shrink-0">
-            <Image src="/brand/logo-horizontal-reversed.png" alt={APP_NAME} width={162} height={40} priority className="h-10 w-auto" style={{ height: 40, width: "auto" }} />
+            <Image src="/brand/logo-horizontal-reversed.png" alt={APP_NAME} width={117} height={40} priority className="h-10 w-auto" style={{ height: 40, width: "auto" }} />
           </Link>
           <nav className="flex flex-wrap gap-4 text-sm">
             {nav.map((n) => (

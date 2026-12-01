@@ -45,7 +45,7 @@ jobs:
       - name: Name the APK
         run: |
           mkdir -p dist
-          cp apps/nurse/android/app/build/outputs/apk/release/app-release.apk "dist/zelfx-evergreen-nurse-${{ github.run_number }}.apk"
+          cp apps/nurse/android/app/build/outputs/apk/release/app-release.apk "dist/zelfx-nursly-nurse-${{ github.run_number }}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: nurse-apk
@@ -57,7 +57,7 @@ jobs:
           tag_name: nurse-app-${{ github.run_number }}
           name: Nurse app build ${{ github.run_number }}
           body: |
-            Android APK of the ZELFX Evergreen nurse app, built from ${{ github.sha }}.
+            Android APK of the ZELFX Nursly nurse app, built from ${{ github.sha }}.
             On the phone: open this page, tap the .apk file, then allow "Install unknown apps" for your browser when asked.
           files: dist/*.apk
           make_latest: true

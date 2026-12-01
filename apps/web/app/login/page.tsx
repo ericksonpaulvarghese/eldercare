@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main className="flex min-h-screen p-4">
       <div className="m-auto w-full max-w-sm">
         <h1 className="mb-4 flex justify-center">
-          <Image src="/brand/logo-stacked.png" alt={APP_NAME} width={224} height={175} priority data-testid="login-logo" className="h-auto w-56 max-w-full" style={{ width: 224, height: "auto" }} />
+          <Image src="/brand/logo-stacked.png" alt={APP_NAME} width={160} height={204} priority data-testid="login-logo" className="h-auto w-40 max-w-full" style={{ width: 160, height: "auto" }} />
         </h1>
         <p className="mb-6 text-center text-sm text-slate-500">{smsSignInEnabled() ? "Sign in with your mobile number or email" : "Sign in with the email address you were invited with"}</p>
         {account.kind === "no_profile" && (
