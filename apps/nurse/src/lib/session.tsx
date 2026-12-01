@@ -48,8 +48,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (!session) return;
     const load = () => supabase.from("profiles").select("role, full_name").eq("id", session.user.id).maybeSingle();
     (async () => {
+      // Create a missing profile and accept any invite sent after the account already existed.
+      await supabase.rpc("claim_invitations").then(() => undefined, () => undefined);
       let { data } = await load();
-      // An account made before the invitation existed has no profile yet: create it from the invitation.
       if (!data) {
         await supabase.rpc("ensure_profile");
         ({ data } = await load());

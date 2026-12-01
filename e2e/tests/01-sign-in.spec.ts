@@ -126,15 +126,46 @@ test.describe("Signing in", () => {
     expect(profile?.role).toBe("doctor");
   });
 
-  test("someone who was never invited gets a family account with a clear note, not a loop", async ({ page }) => {
+  test("someone who was never invited is told so and gets no code", async ({ page }) => {
+    await clearInbox();
+    await page.goto("/login");
+    await page.click('button:has-text("Email code")');
+    await page.fill("#email", "nobody-invited@e2e.test");
+    await page.click('button:has-text("Email me a sign-in code")');
+    await expect(page.getByText(/this email is not registered/i)).toBeVisible();
+    await expect(page.locator('input[autocomplete="one-time-code"]')).toHaveCount(0);
+    const { data } = await admin().auth.admin.listUsers();
+    expect(data.users.some((u) => u.email === "nobody-invited@e2e.test")).toBe(false);
+  });
+
+  test("the invite link sends the code to the invited email, with no email box, and opens the nurse's clients", async ({ page }) => {
+    const db = admin();
+    const { data: inv } = await db.from("invitations")
+      .insert({ role: "nurse", full_name: "Invited Nurse", email: "invited-nurse@e2e.test" }).select("token").single();
     await clearInbox();
     const sentAt = Date.now() - 2000;
-    await requestEmailCode(page, "stranger@e2e.test");
-    await enterCode(page, codeIn((await latestEmail("stranger@e2e.test", sentAt)).text));
-    await page.waitForURL(/\/family/);
-    await expect(page.getByText(/isn.t linked to a parent yet/i)).toBeVisible();
-    await page.goto("/admin");
-    await expect(page).not.toHaveURL(/\/admin/);
+    await page.goto(`/invite/${inv!.token}`);
+    await expect(page.getByText(/Hello Invited Nurse/)).toBeVisible();
+    await expect(page.getByTestId("invited-email")).toHaveText("invited-nurse@e2e.test");
+    await expect(page.locator("#email")).toHaveCount(0);
+    await page.click('button:has-text("Send my sign-in code")');
+    await expect(page.locator('input[autocomplete="one-time-code"]')).toBeVisible();
+    await expect(page.getByText(/use a different email/i)).toHaveCount(0);
+    await enterCode(page, codeIn((await latestEmail("invited-nurse@e2e.test", sentAt)).text));
+    await page.waitForURL(/\/nurse/);
+    const { data: status } = await db.from("invitations").select("status").eq("token", inv!.token).single();
+    expect(status?.status).toBe("accepted");
+  });
+
+  test("opening an invite link while signed in as someone else asks to sign out first", async ({ page }) => {
+    const { data: inv } = await admin().from("invitations")
+      .insert({ role: "doctor", full_name: "Invited Doctor", email: "invited-doctor@e2e.test" }).select("token").single();
+    await signInWithPhone(page, PHONES.admin);
+    await page.goto(`/invite/${inv!.token}`);
+    await expect(page.getByText(/signed in as/i)).toBeVisible();
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL(new RegExp(`/invite/${inv!.token}`));
+    await expect(page.getByTestId("invited-email")).toHaveText("invited-doctor@e2e.test");
   });
 
   test("a switched-off account is told it is not active", async ({ page }) => {
@@ -169,4 +200,3 @@ test.describe("Signing in", () => {
   });
 });
 
-void signInWithPhone;
