@@ -16,7 +16,8 @@ export interface VisitRow {
 type Bound = (fd: FormData) => Promise<void>;
 
 /** Upcoming and recent visits with move / cancel / add (US-08). */
-export default function ClientVisits({ upcoming, recent, generate, addExtra, move, cancel }: {
+export default function ClientVisits({ active = true, upcoming, recent, generate, addExtra, move, cancel }: {
+  active?: boolean;
   upcoming: VisitRow[];
   recent: VisitRow[];
   generate: () => Promise<void>;
@@ -28,7 +29,7 @@ export default function ClientVisits({ upcoming, recent, generate, addExtra, mov
     <section className="card">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">Visits</h2>
-        <form action={generate}><SubmitButton className="btn-secondary">Fill next 4 weeks</SubmitButton></form>
+        {active && <form action={generate}><SubmitButton className="btn-secondary">Fill next 4 weeks</SubmitButton></form>}
       </div>
       <h3 className="mb-1 text-sm font-medium text-slate-500">Upcoming</h3>
       <ul className="mb-4 divide-y divide-slate-100 text-sm">
@@ -50,13 +51,13 @@ export default function ClientVisits({ upcoming, recent, generate, addExtra, mov
             </details>
           </li>
         ))}
-        {!upcoming.length && <li className="py-2 text-slate-500">Nothing scheduled. Activate the client with a plan, then fill the schedule.</li>}
+        {!upcoming.length && <li className="py-2 text-slate-500">{active ? "Nothing scheduled. Press Fill next 4 weeks to book the regular visits." : "Visits are booked when the client is activated."}</li>}
       </ul>
-      <form action={addExtra} className="mb-4 flex flex-wrap items-end gap-2">
+      {active && <form action={addExtra} className="mb-4 flex flex-wrap items-end gap-2">
         <label className="text-sm"><span className="label">One-off visit (IST)</span><input type="date" name="date" className="input w-40" required /></label>
-        <input type="time" name="time" defaultValue="10:00" className="input w-28" required />
+        <label className="text-sm"><span className="label">Time</span><input type="time" name="time" defaultValue="10:00" className="input w-32" required /></label>
         <SubmitButton className="btn-secondary">Add visit</SubmitButton>
-      </form>
+      </form>}
       <h3 className="mb-1 text-sm font-medium text-slate-500">Last 2 weeks</h3>
       <ul className="divide-y divide-slate-100 text-sm">
         {recent.map((v) => (

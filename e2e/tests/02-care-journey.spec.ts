@@ -60,22 +60,23 @@ test("owner sets up a new client: details, consent, nurse, doctor, medicines, fa
   await page.waitForURL(/\/admin\/clients\/[0-9a-f-]{36}/);
   clientId = page.url().match(/clients\/([0-9a-f-]{36})/)![1];
 
-  // Activation is blocked until consent, nurse and map pin are in place, and the page says what's missing.
-  await expect(page.getByText(/Before this client can be activated: upload the signed consent form, assign a nurse, add the map pin/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Activate" })).toBeDisabled();
+  // A new client opens on the setup steps; Activate stays off until all four are done.
+  const setup = page.getByRole("region", { name: "Get ready to start visits" });
+  await expect(setup).toContainText("1 of 4 done"); // the plan was chosen on the form
+  await expect(page.getByRole("button", { name: "Activate and schedule visits" })).toBeDisabled();
 
-  // Map pin pasted straight from Google Maps into the latitude box.
-  await go(page, `/admin/clients/${clientId}?tab=edit`);
-  await page.fill("[name=latitude]", "9.9580, 76.2950");
-  await page.click('button:has-text("Save changes")');
-  await page.waitForURL(/ok=Saved/);
+  // Map pin: a Google Maps link pasted straight into the setup step.
+  await page.fill("[name=pin]", "https://www.google.com/maps/place/Rose+Villa/@9.9580,76.2950,17z");
+  await submit(page, 'button:has-text("Save location")');
+  await expect(page.getByText(/Map pin saved/)).toBeVisible();
   const { data: pin } = await admin().from("clients").select("latitude, longitude").eq("id", clientId).single();
   expect(pin).toEqual({ latitude: 9.958, longitude: 76.295 });
 
   await page.setInputFiles("input[name=consent]", { name: "consent.pdf", mimeType: "application/pdf", buffer: PDF });
   await submit(page, "form:has(input[name=consent]) button");
   await pickOption(page, "[name=nurse_id]", "Anu Thomas");
-  await submit(page, 'button:has-text("Save nurse")');
+  await submit(page, "form:has([name=nurse_id]) button");
+  await expect(setup).toContainText("4 of 4 done");
   await pickOption(page, "[name=doctor_id]", "Dr. Mathew");
   await submit(page, "form:has([name=doctor_id]) button");
 
@@ -97,8 +98,8 @@ test("owner sets up a new client: details, consent, nurse, doctor, medicines, fa
   await submit(page, 'button:has-text("Invite family member")');
   await expect(page.getByText("Anil (son, Dubai)").first()).toBeVisible();
 
-  await submit(page, 'button:has-text("Activate")');
-  await expect(page.locator("body")).toContainText(/active/i);
+  await submit(page, 'button:has-text("Activate and schedule visits")');
+  await expect(page.getByText(/Client is now active/)).toBeVisible();
 
   const { data: client, error } = await admin().from("clients").select("status, primary_nurse_id, client_doctors(doctor_id)").eq("id", clientId).single();
   expect(error).toBeNull();

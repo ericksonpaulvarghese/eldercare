@@ -69,3 +69,47 @@ export async function findVisit(visitId: string, now = new Date()): Promise<DayV
   }
   return null;
 }
+
+/** A client the nurse looks after, as cached on the phone. */
+export interface MyClient {
+  id: string;
+  full_name: string;
+  status: "draft" | "active" | "paused";
+  address_line: string;
+  locality: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  allergies: string[];
+}
+
+export interface Week {
+  /** Visits from tomorrow to 7 days ahead, so the nurse can plan. */
+  coming: DayVisit[];
+  /** Clients assigned to her, including new ones that the office has not activated yet. */
+  clients: MyClient[];
+}
+
+/** The nurse's coming week and her clients, falling back to the phone's copy when offline. */
+export async function loadWeek(now = new Date()): Promise<Loaded<Week>> {
+  const { data: auth } = await supabase.auth.getSession();
+  const uid = auth.session?.user.id;
+  try {
+    if (!uid) throw new Error("signed out");
+    const [, from] = dayBoundsIST(todayIST(now));
+    const to = new Date(new Date(from).getTime() + 7 * 864e5).toISOString();
+    const [coming, clients] = await Promise.all([
+      supabase.from("nurse_day_visits").select("*").eq("nurse_id", uid).eq("status", "scheduled")
+        .gte("scheduled_at", from).lt("scheduled_at", to).order("scheduled_at"),
+      supabase.from("clients").select("id, full_name, status, address_line, locality, latitude, longitude, allergies")
+        .eq("primary_nurse_id", uid).in("status", ["draft", "active", "paused"]).order("full_name"),
+    ]);
+    if (coming.error) throw coming.error;
+    if (clients.error) throw clients.error;
+    const week: Week = { coming: (coming.data ?? []) as DayVisit[], clients: (clients.data ?? []) as MyClient[] };
+    await cacheSet("week", week);
+    return { data: week, fromCache: false, updatedAt: new Date().toISOString() };
+  } catch {
+    const cached = await cacheGet<Week>("week");
+    return { data: cached?.value ?? { coming: [], clients: [] }, fromCache: true, updatedAt: cached?.updatedAt ?? null };
+  }
+}

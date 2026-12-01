@@ -73,7 +73,7 @@ test("pausing a client cancels upcoming visits; activating again schedules them"
   const db = admin();
   const future = () => db.from("visits").select("id", { count: "exact", head: true }).eq("client_id", clientId).eq("status", "scheduled").gt("scheduled_at", new Date().toISOString());
   expect((await future()).count).toBe(0);
-  await submit(page, 'button:has-text("Activate")');
+  await submit(page, 'button:has-text("Resume visits")');
   expect((await future()).count).toBeGreaterThan(0);
   await expect(page.getByText(/Client is now active/)).toBeVisible();
 });
