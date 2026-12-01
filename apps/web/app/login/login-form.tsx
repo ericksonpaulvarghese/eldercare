@@ -4,8 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toE164 } from "@eldercare/shared";
 import { createClient } from "@/lib/supabase/client";
+import { smsSignInEnabled } from "@/lib/signin";
 
 type Mode = "phone" | "email";
+
+// The mail server refused to send (for example a sender not yet set up): say so in plain words.
+const sendFailure = (msg: string) => (/error sending|smtp|unexpected_failure/i.test(msg) ? "We could not send the email right now. Please try again in a few minutes. If it keeps happening, contact the care team." : msg);
 
 // Supabase refuses a new code if one was sent moments ago. That is not a failure: the last code still works.
 const isTooSoon = (msg: string) => /security purposes|only request this after/i.test(msg);
@@ -16,7 +20,7 @@ const tooSoonMessage = (msg: string, via: "SMS" | "email") => {
 
 export default function LoginForm({ next }: { next: string }) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("phone");
+  const [mode, setMode] = useState<Mode>(smsSignInEnabled() ? "phone" : "email");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -130,7 +134,7 @@ export default function LoginForm({ next }: { next: string }) {
       options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
     });
     setBusy(false);
-    if (error && !isTooSoon(error.message)) return setError(error.message);
+    if (error && !isTooSoon(error.message)) return setError(sendFailure(error.message));
     setEmailSent(true);
     setCode("");
     if (!error) setSentAt(Date.now());
@@ -143,7 +147,7 @@ export default function LoginForm({ next }: { next: string }) {
 
   return (
     <div className="card">
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-sm">
+      {smsSignInEnabled() && <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-sm">
         {(["phone", "email"] as Mode[]).map((m) => (
           <button
             key={m}
@@ -158,7 +162,7 @@ export default function LoginForm({ next }: { next: string }) {
             {m === "phone" ? "Mobile OTP" : "Email code"}
           </button>
         ))}
-      </div>
+      </div>}
 
       {mode === "phone" && !sentTo && (
         <form onSubmit={sendOtp} className="space-y-4">

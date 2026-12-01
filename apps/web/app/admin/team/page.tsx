@@ -1,12 +1,14 @@
 import SubmitButton from "@/components/submit-button";
 import { Notice, PageHeader, StatusBadge } from "@/components/app-shell";
 import InviteShare from "@/components/invite-share";
+import { smsSignInEnabled } from "@/lib/signin";
 import { createClient } from "@/lib/supabase/server";
 import { inviteStaffAction, resendInviteAction, revokeInviteAction, updateMemberAction } from "./actions";
 
 type Search = { ok?: string; error?: string; invite?: string };
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const sms = smsSignInEnabled();
   const sp = await searchParams;
   const supabase = await createClient();
   const [{ data: staff }, { data: load }, { data: invites }] = await Promise.all([
@@ -34,10 +36,15 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           </select>
           <input name="full_name" className="input" placeholder="Full name" required />
           <input name="phone" className="input" placeholder="Mobile" inputMode="tel" />
-          <input name="email" type="email" className="input" placeholder="Email (optional)" />
+          <input name="email" type="email" className="input" placeholder={sms ? "Email (optional)" : "Email (needed to sign in)"} required={!sms} />
           <SubmitButton className="btn">Create invite</SubmitButton>
         </form>
-        <p className="mt-2 text-xs text-slate-500">They sign in with this phone or email and get the role automatically. Invites expire after 7 days.</p>
+        <p className="mt-2 text-xs text-slate-500">
+          {sms
+            ? "They sign in with this phone or email and get the role automatically."
+            : "They sign in with a code sent to this email and get the role automatically. SMS sign-in is not switched on yet, so the email is needed; the mobile is kept for WhatsApp."}
+          {" "}After creating it, send them the invite link with the WhatsApp or Email button. Invites expire after 7 days.
+        </p>
       </section>
 
       <section className="card mb-6 overflow-x-auto p-0">

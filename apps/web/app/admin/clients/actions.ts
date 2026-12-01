@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { toE164 } from "@eldercare/shared";
 import { requireRole } from "@/lib/auth";
 import { activationGaps, parseClientForm } from "@/lib/forms";
+import { EMAIL_NEEDED, smsSignInEnabled } from "@/lib/signin";
 import { createClient } from "@/lib/supabase/server";
 
 function back(id: string, params: Record<string, string>): never {
@@ -160,6 +161,7 @@ export async function inviteFamilyAction(id: string, fd: FormData) {
   if (!fullName) back(id, { error: "Family member needs a name." });
   if (phoneRaw && !phone) back(id, { error: "That phone number doesn't look valid." });
   if (!phone && !email) back(id, { error: "Give a phone number or an email." });
+  if (!email && !smsSignInEnabled()) back(id, { error: EMAIL_NEEDED });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) back(id, { error: "That email address doesn't look valid." });
   const supabase = await createClient();
 

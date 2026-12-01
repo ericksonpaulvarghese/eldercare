@@ -8,6 +8,10 @@ import { supabase } from "@/lib/supabase";
 
 type Mode = "phone" | "email";
 
+// SMS sign-in stays hidden until the SMS provider is set up (EXPO_PUBLIC_SMS_SIGNIN=on).
+const SMS_ON = process.env.EXPO_PUBLIC_SMS_SIGNIN === "on";
+const sendFailure = (msg: string) => (/error sending|smtp|unexpected_failure/i.test(msg) ? "We could not send the email right now. Please try again in a few minutes. If it keeps happening, contact the care team." : msg);
+
 const tooSoon = (msg: string) => /security purposes|only request this after/i.test(msg);
 const friendly = (msg: string) =>
   /expired|invalid/i.test(msg) ? "That code is wrong or has expired. Use the newest message, or send a new code." : msg;
@@ -48,7 +52,7 @@ export default function Login() {
       result = await supabase.auth.signInWithOtp({ email: target });
     }
     setBusy(false);
-    if (result.error && !tooSoon(result.error.message)) return setError(result.error.message);
+    if (result.error && !tooSoon(result.error.message)) return setError(sendFailure(result.error.message));
     if (result.error) setInfo("A code was sent a moment ago. Use the newest one.");
     setSentTo(target);
   }
@@ -70,18 +74,18 @@ export default function Login() {
       <View style={{ gap: 4, marginBottom: 8, alignItems: "center" }}>
         <Image source={require("../../assets/logo-stacked.png")} accessibilityLabel="Evergreen by ZELFX" style={{ width: 200, height: 156 }} resizeMode="contain" />
         <Text style={{ fontSize: 20, fontWeight: "700", color: colors.ink, marginTop: 8 }}>Nurse app</Text>
-        <Text style={s.muted}>Sign in with your email or mobile number</Text>
+        <Text style={s.muted}>{SMS_ON ? "Sign in with your email or mobile number" : "Sign in with the email the care team invited"}</Text>
       </View>
       {!sentTo ? (
         <>
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          {SMS_ON && <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Button title="Email" kind={mode === "email" ? "primary" : "secondary"} onPress={() => { setMode("email"); setError(null); }} />
             </View>
             <View style={{ flex: 1 }}>
               <Button title="Mobile" kind={mode === "phone" ? "primary" : "secondary"} onPress={() => { setMode("phone"); setError(null); }} />
             </View>
-          </View>
+          </View>}
           {mode === "email" ? (
             <Field label="Email" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={email} onChangeText={setEmail} placeholder="you@example.com" />
           ) : (

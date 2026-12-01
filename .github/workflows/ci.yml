@@ -88,6 +88,7 @@ jobs:
             echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000"
             echo "SUPABASE_SERVICE_ROLE_KEY=$SECRET_KEY"
             echo "RAZORPAY_WEBHOOK_SECRET=testsecret"
+            echo "NEXT_PUBLIC_SMS_SIGNIN=on"
           } > apps/web/.env.local
       - run: pnpm --filter web build
       - run: pnpm --filter e2e exec playwright install --with-deps chromium

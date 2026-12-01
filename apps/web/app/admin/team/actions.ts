@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { toE164, type UserRole } from "@eldercare/shared";
 import { requireRole } from "@/lib/auth";
+import { EMAIL_NEEDED, smsSignInEnabled } from "@/lib/signin";
 import { createClient } from "@/lib/supabase/server";
 
 const STAFF_ROLES: UserRole[] = ["nurse", "doctor", "admin"];
@@ -24,6 +25,7 @@ export async function inviteStaffAction(fd: FormData) {
   if (!fullName) back({ error: "Name is required." });
   if (phoneRaw && !phone) back({ error: "That phone number doesn't look valid." });
   if (!phone && !email) back({ error: "Give a phone number or an email." });
+  if (!email && !smsSignInEnabled()) back({ error: EMAIL_NEEDED });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) back({ error: "That email address doesn't look valid." });
   const supabase = await createClient();
 
