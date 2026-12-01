@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageFrom, distanceMetres, evaluateVitals, formatInZone, toE164, worstSeverity } from "./index";
+import { ageFrom, distanceMetres, evaluateLabValue, evaluateVitals, formatInZone, labRangeText, toE164, worstSeverity } from "./index";
 
 describe("toE164", () => {
   it("treats 10 digits as Indian", () => expect(toE164("98470 12345")).toBe("+919847012345"));
@@ -69,5 +69,23 @@ describe("vital ranges parity", () => {
     expect(evaluate({ blood_sugar: 182, blood_sugar_fasting: true })).toEqual([
       { key: "blood_sugar", value: 182, severity: "watch", direction: "high" },
     ]);
+  });
+});
+
+describe("evaluateLabValue", () => {
+  it("passes a normal HbA1c", () => expect(evaluateLabValue({ key: "hba1c", value: 6.2 })).toEqual({ flag: "normal", severity: null }));
+  it("flags a high HbA1c as watch", () => expect(evaluateLabValue({ key: "hba1c", value: 8.1 })).toEqual({ flag: "high", severity: "watch" }));
+  it("flags dangerous potassium as urgent", () => expect(evaluateLabValue({ key: "potassium", value: 6.4 })).toEqual({ flag: "high", severity: "urgent" }));
+  it("uses the lab's printed range first", () => {
+    expect(evaluateLabValue({ key: "fasting_glucose", value: 105, refMin: 70, refMax: 100 })).toEqual({ flag: "high", severity: "watch" });
+  });
+  it("judges an unknown test only by its printed range", () => {
+    expect(evaluateLabValue({ value: 3, refMin: 5 })).toEqual({ flag: "low", severity: "watch" });
+    expect(evaluateLabValue({ value: 3 })).toEqual({ flag: "normal", severity: null });
+  });
+  it("writes ranges in words", () => {
+    expect(labRangeText(70, 110)).toBe("70 to 110");
+    expect(labRangeText(null, 200)).toBe("up to 200");
+    expect(labRangeText(40, undefined)).toBe("40 or more");
   });
 });
