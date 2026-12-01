@@ -1,4 +1,4 @@
--- ZELFX Evergreen: FIX SIGN-IN (run once). Safe to run again. Deletes nothing.
+-- ZELFX Nursly: FIX SIGN-IN (run once). Safe to run again. Deletes nothing.
 -- 1) Change YOUR@EMAIL.COM below to the email you sign in with.  2) Click Run.
 
 -- Part 1: let the app read its tables (new Supabase projects don't allow this by default).

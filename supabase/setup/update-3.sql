@@ -1,4 +1,4 @@
--- ZELFX Evergreen: database update 3 (1 Dec 2026). Safe to run more than once. Deletes nothing.
+-- ZELFX Nursly: database update 3 (1 Dec 2026). Safe to run more than once. Deletes nothing.
 -- Adds lab results (report uploads with key values) and family questions that the nurse answers.
 -- Open Supabase > SQL Editor > New query, paste all of this, click Run.
 

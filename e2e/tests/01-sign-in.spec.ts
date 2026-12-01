@@ -17,7 +17,7 @@ test.describe("Signing in", () => {
     const sentAt = Date.now() - 2000;
     await requestEmailCode(page, "owner@e2e.test");
     const mail = await latestEmail("owner@e2e.test", sentAt);
-    expect(mail.subject).toContain("ZELFX Evergreen");
+    expect(mail.subject).toContain("ZELFX Nursly");
     const code = codeIn(mail.text);
     expect(code, `email body: ${mail.text.slice(0, 300)}`).toMatch(/^\d{8}$/);
     await enterCode(page, code);

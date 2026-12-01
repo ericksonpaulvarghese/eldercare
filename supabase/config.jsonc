@@ -288,11 +288,11 @@
       // project: Authentication > Emails > Magic link and Confirm signup).
       "template": {
         "magic_link": {
-          "subject": "Your ZELFX Evergreen sign-in code",
+          "subject": "Your ZELFX Nursly sign-in code",
           "content_path": "./supabase/templates/magic_link.html"
         },
         "confirmation": {
-          "subject": "Your ZELFX Evergreen sign-in code",
+          "subject": "Your ZELFX Nursly sign-in code",
           "content_path": "./supabase/templates/confirmation.html"
         }
       },
