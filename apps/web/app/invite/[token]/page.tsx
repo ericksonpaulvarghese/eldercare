@@ -31,8 +31,12 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const open = inv && inv.status === "pending" && !inv.expired;
 
   // Already signed in as the invited person: accept and go in.
-  const signedInAs = account.kind === "ok" ? account.profile.email : account.kind === "no_profile" ? account.email : null;
-  if (open && email && signedInAs && signedInAs.toLowerCase() === email.toLowerCase() && account.kind === "ok") {
+  // Who this browser is signed in as, by email or (for staff signed in by SMS) mobile number.
+  const signedInAs =
+    account.kind === "ok" ? account.profile.email || account.profile.phone || account.profile.full_name || "another account"
+    : account.kind === "no_profile" ? account.email || account.phone || "another account"
+    : null;
+  if (open && email && account.kind === "ok" && account.profile.email?.toLowerCase() === email.toLowerCase()) {
     await supabase.rpc("claim_invitations");
     const { data: me } = await supabase.from("profiles").select("role").eq("id", account.profile.id).maybeSingle();
     redirect(HOME_FOR_ROLE[(me?.role ?? account.profile.role) as keyof typeof HOME_FOR_ROLE]);
