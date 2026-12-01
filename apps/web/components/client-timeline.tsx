@@ -24,7 +24,8 @@ export default async function ClientTimeline({ clientId, timeZone, days = 30, as
       .select("id, scheduled_at, status, check_in_at, check_out_at, notes, nurse_summary, nurse:profiles!visits_nurse_id_fkey(full_name), vitals(*), visit_photos(id, storage_path), medicine_checks(status, remaining_count, medicine:medicines(name))")
       .eq("client_id", clientId)
       .gte("scheduled_at", since)
-      .lte("scheduled_at", new Date().toISOString())
+      // A visit the nurse started early is shown straight away, not only once its booked time has passed.
+      .or(`scheduled_at.lte.${new Date().toISOString()},check_in_at.not.is.null`)
       .neq("status", "cancelled")
       .order("scheduled_at", { ascending: false }),
     supabase.from("clients").select("vital_ranges").eq("id", clientId).single(),
