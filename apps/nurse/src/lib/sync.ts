@@ -1,5 +1,5 @@
 import { File } from "expo-file-system";
-import { buildSubmitPayload } from "./payload";
+import { buildLabPayload, buildSubmitPayload, labStoragePath } from "./payload";
 import { outboxDone, outboxFailed, outboxItems, saveDraft } from "./local";
 import { supabase } from "./supabase";
 import type { VisitDraft } from "./types";
@@ -23,6 +23,22 @@ async function uploadPhotos(d: VisitDraft): Promise<void> {
   }
 }
 
+// Lab report files first, then the result itself; both are safe to send again.
+async function uploadLabs(d: VisitDraft): Promise<void> {
+  for (const lab of d.labs ?? []) {
+    const files: { path: string; name: string; mime: string }[] = [];
+    for (const f of lab.files) {
+      const path = labStoragePath(d, lab, f);
+      const bytes = await new File(f.localUri).arrayBuffer();
+      const { error } = await supabase.storage.from("lab-reports").upload(path, bytes, { contentType: f.mime, upsert: false });
+      if (error && !/exists|duplicate/i.test(error.message)) throw error;
+      files.push({ path, name: f.name, mime: f.mime });
+    }
+    const { error } = await supabase.rpc("save_lab_result", { p: buildLabPayload(d, lab, files) });
+    if (error) throw error;
+  }
+}
+
 let running: Promise<SyncResult> | null = null;
 
 /** Uploads every queued visit. Safe to call often; only one run happens at a time. */
@@ -34,6 +50,7 @@ export function syncNow(): Promise<SyncResult> {
       const json = JSON.stringify(item.draft);
       try {
         await uploadPhotos(item.draft);
+        await uploadLabs(item.draft);
         const { data, error } = await supabase.rpc("submit_visit", { p: buildSubmitPayload(item.draft) });
         if (error) throw error;
         await outboxDone(item.visit_id, json);

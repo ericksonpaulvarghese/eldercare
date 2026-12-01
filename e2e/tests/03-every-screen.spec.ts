@@ -28,9 +28,9 @@ const SCREENS: Record<string, (i: Ids) => string[]> = {
     "/admin/team", "/admin/visits",
   ],
   [PHONES.doctor]: (i) => ["/doctor", `/doctor/alerts/${i.alert}`, `/doctor/clients/${i.client}`],
-  [PHONES.nurse]: () => ["/nurse"],
+  [PHONES.nurse]: (i) => ["/nurse", "/nurse/messages", `/nurse/messages?client=${i.client}`],
   [PHONES.family]: (i) => [
-    "/family", `/family/${i.client}`, `/family/${i.client}/trends`, `/family/alerts/${i.alert}`, "/family/invoices",
+    "/family", `/family/${i.client}`, `/family/${i.client}/trends`, `/family/${i.client}/labs`, `/family/alerts/${i.alert}`, "/family/invoices",
     `/family/invoices/${i.invoice}`, "/family/messages", "/family/reports", `/family/reports/${i.report}`, "/family/settings",
   ],
 };

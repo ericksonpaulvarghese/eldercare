@@ -1,4 +1,4 @@
-import type { VisitStatus, VitalRanges } from "@eldercare/shared";
+import type { LabValueDraft, VisitStatus, VitalRanges } from "@eldercare/shared";
 
 /** A visit on the nurse's list, as cached on the phone. */
 export interface DayVisit {
@@ -54,5 +54,17 @@ export interface VisitDraft {
   notes: string;
   summary: string;
   photos: { localUri: string; id: string }[];
+  /** Lab reports added at this visit; uploaded with the visit when it syncs. */
+  labs?: LabDraft[];
   checkOutAt?: string;
+}
+
+/** A lab report the nurse adds at a visit: photos or PDFs of the report plus its key values. */
+export interface LabDraft {
+  id: string;
+  title: string;
+  labName: string;
+  testedOn: string; // YYYY-MM-DD
+  values: LabValueDraft[];
+  files: { id: string; localUri: string; name: string; mime: string }[];
 }
