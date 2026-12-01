@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceMetres } from "@eldercare/shared";
-import { buildSubmitPayload, routeOrder } from "./payload";
+import { buildLabPayload, buildSubmitPayload, labStoragePath, routeOrder } from "./payload";
 import type { VisitDraft } from "./types";
 
 const base: VisitDraft = { visitId: "v1", clientId: "c1", vitals: {}, medicines: {}, notes: "", summary: "", photos: [] };
@@ -40,5 +40,23 @@ describe("routeOrder", () => {
   it("falls back to time order without GPS", () => {
     const list = [v("b", "11:00", 10.1), v("a", "09:00", 9.94)];
     expect(routeOrder(list, null, distanceMetres).map((x) => x.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("lab reports", () => {
+  const lab = {
+    id: "l1", title: " Blood test ", labName: "", testedOn: "2026-11-28",
+    values: [{ key: "hba1c", name: "", value: "8.1", unit: "", refMin: "", refMax: "" }],
+    files: [{ id: "f1", localUri: "file:///a.pdf", name: "a.pdf", mime: "application/pdf" }],
+  };
+  it("builds a payload with a fixed ref so resends are safe", () => {
+    expect(buildLabPayload(base, lab, [{ path: "p", name: "a.pdf", mime: "application/pdf" }])).toEqual({
+      ref: "v1:lab:l1", client_id: "c1", visit_id: "v1", title: "Blood test", lab_name: null, tested_on: "2026-11-28",
+      files: [{ path: "p", name: "a.pdf", mime: "application/pdf" }],
+      values: [{ key: "hba1c", name: null, value: 8.1, unit: "%", ref_min: null, ref_max: null }],
+    });
+  });
+  it("stores files in the client's folder under a fixed name", () => {
+    expect(labStoragePath(base, lab, lab.files[0])).toBe("c1/v1/lab-l1/f1.pdf");
   });
 });

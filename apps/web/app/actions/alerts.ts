@@ -36,15 +36,21 @@ export async function handleAlertAction(alertId: string, back: string, fd: FormD
   safeBack(back, { ok: "Alert closed. Family and nurse have been told." });
 }
 
-// US-26
+// US-26: a message, or a question about a visit or lab result.
 export async function sendMessageAction(clientId: string, back: string, fd: FormData) {
   const me = await requireRole("admin", "family", "doctor", "nurse");
   const body = String(fd.get("body") ?? "").trim();
   if (!body) safeBack(back, { error: "Type a message first." });
   const supabase = await createClient();
-  const { error } = await supabase.from("messages").insert({ client_id: clientId, sender_id: me.id, body: body.slice(0, 4000) });
-  if (error) safeBack(back, { error: error.message });
-  if (me.role === "admin") await supabase.rpc("mark_messages_read", { p_client: clientId });
+  const uuid = /^[0-9a-f-]{36}$/i;
+  const visitId = String(fd.get("visit_id") ?? "");
+  const labId = String(fd.get("lab_result_id") ?? "");
+  const { error } = await supabase.from("messages").insert({
+    client_id: clientId, sender_id: me.id, body: body.slice(0, 4000),
+    visit_id: uuid.test(visitId) ? visitId : null, lab_result_id: uuid.test(labId) ? labId : null,
+  });
+  if (error) safeBack(back, { client: clientId, error: error.message });
+  if (me.role === "admin" || me.role === "nurse") await supabase.rpc("mark_messages_read", { p_client: clientId });
   revalidatePath(back);
   safeBack(back, { client: clientId, ok: "Sent." });
 }

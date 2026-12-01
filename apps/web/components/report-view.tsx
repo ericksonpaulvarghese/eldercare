@@ -1,4 +1,5 @@
-import { formatInZone } from "@eldercare/shared";
+import { formatInZone, labRangeText } from "@eldercare/shared";
+import { testedOnText } from "@/components/lab-results";
 import TrendChart from "@/components/trend-chart";
 import { APP_NAME } from "@/lib/brand";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +18,11 @@ export interface ReportSummary {
   alerts: { raised_at: string; title: string; severity: string; status: string; outcome: string | null }[];
   doctor_notes: { at: string; doctor: string | null; advice: string; prescription_change: string | null }[];
   nurse_summaries: { at: string; summary: string }[];
+  /** Missing in reports built before lab results existed. */
+  lab_results?: {
+    tested_on: string; title: string; lab_name: string | null; abnormal: number;
+    values: { name: string; value: number; unit: string | null; ref_min: number | null; ref_max: number | null; flag: string }[];
+  }[];
 }
 
 function Tile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
@@ -89,6 +95,31 @@ export default async function ReportView({ clientId, clientName, month, summary:
             { name: "Systolic", color: "#257de0", points: (vit ?? []).filter((v) => v.bp_systolic).map((v) => ({ t: v.recorded_at, v: v.bp_systolic! })) },
             { name: "Diastolic", color: "#f47230", points: (vit ?? []).filter((v) => v.bp_diastolic).map((v) => ({ t: v.recorded_at, v: v.bp_diastolic! })) },
           ]} />
+      )}
+
+      {(s.lab_results ?? []).length > 0 && (
+        <section className="card">
+          <h2 className="mb-2 font-medium">Lab results</h2>
+          <div className="space-y-3">
+            {(s.lab_results ?? []).map((l, i) => (
+              <div key={i}>
+                <div className="text-sm"><b>{testedOnText(l.tested_on)}</b> · {l.title}{l.lab_name ? ` (${l.lab_name})` : ""}
+                  {l.abnormal > 0 ? <span className="ml-2 badge bg-amber-100 text-amber-900">{l.abnormal} outside normal range</span> : null}</div>
+                {l.values.length > 0 && (
+                  <ul className="mt-1 flex flex-wrap gap-2 text-sm">
+                    {l.values.map((v, j) => (
+                      <li key={j} className={`badge ${v.flag === "normal" ? "bg-slate-100 text-slate-700" : "bg-amber-100 text-amber-900"}`}
+                        title={labRangeText(v.ref_min, v.ref_max) ? `Normal: ${labRangeText(v.ref_min, v.ref_max)}` : undefined}>
+                        {v.name}: {Number(v.value)}{v.unit ? ` ${v.unit}` : ""}{v.flag !== "normal" ? ` (${v.flag})` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-slate-500">The full reports are in the portal under Lab results.</p>
+        </section>
       )}
 
       <section className="card">

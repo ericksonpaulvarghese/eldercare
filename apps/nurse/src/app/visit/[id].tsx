@@ -6,6 +6,7 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as Location from "expo-location";
 import {
   CHECK_IN_RADIUS_M,
+  buildLabValues,
   VITAL_LABELS,
   distanceMetres,
   evaluateVitals,
@@ -14,6 +15,7 @@ import {
   type VitalKey,
 } from "@eldercare/shared";
 import EmergencyPanel from "@/components/emergency";
+import LabEditor from "@/components/lab-editor";
 import { Banner, Button, Card, Field, H2, colors, s } from "@/components/ui";
 import { findVisit, loadMedicines } from "@/lib/data";
 import { enqueue, getDraft, saveDraft } from "@/lib/local";
@@ -54,6 +56,7 @@ export default function VisitScreen() {
   const [farReason, setFarReason] = useState("");
   const [pendingFar, setPendingFar] = useState<{ lat: number; lng: number; distanceM: number } | null>(null);
   const [showEmergency, setShowEmergency] = useState(false);
+  const [addingLab, setAddingLab] = useState(false);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -302,6 +305,40 @@ export default function VisitScreen() {
             )}
             {!readOnly && draft.photos.length > 0 && <Text style={s.muted}>Long-press a photo to remove it.</Text>}
           </Card>
+
+          <Card>
+            <H2>Lab reports</H2>
+            {(draft.labs ?? []).length === 0 && !addingLab && <Text style={s.muted}>No lab report added at this visit.</Text>}
+            {(draft.labs ?? []).map((l) => {
+              const built = buildLabValues(l.values);
+              const abnormal = "error" in built ? 0 : built.abnormal;
+              return (
+                <Pressable key={l.id} disabled={readOnly}
+                  onLongPress={() => Alert.alert("Remove this lab report?", l.title, [
+                    { text: "Keep", style: "cancel" },
+                    { text: "Remove", style: "destructive", onPress: () => update((d) => ({ ...d, labs: (d.labs ?? []).filter((x) => x.id !== l.id) })) },
+                  ])}
+                  style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" }}>
+                  <Text style={{ fontSize: 16, fontWeight: "600" }}>{l.title} <Text style={s.muted}>· {l.testedOn}{l.labName ? ` · ${l.labName}` : ""}</Text></Text>
+                  <Text style={abnormal ? { color: colors.warn, fontWeight: "600" } : s.muted}>
+                    {l.files.length} file{l.files.length === 1 ? "" : "s"} · {l.values.length} value{l.values.length === 1 ? "" : "s"}
+                    {abnormal ? ` · ${abnormal} outside normal range (alert will be sent)` : ""}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            {!readOnly && (draft.labs ?? []).length > 0 && <Text style={s.muted}>Long-press a report to remove it.</Text>}
+            {!readOnly && !addingLab && <Button title="Add lab report" kind="secondary" onPress={() => setAddingLab(true)} />}
+          </Card>
+          {addingLab && !readOnly && (
+            <LabEditor
+              onCancel={() => setAddingLab(false)}
+              onSave={(lab) => {
+                update((d) => ({ ...d, labs: [...(d.labs ?? []), lab] }));
+                setAddingLab(false);
+              }}
+            />
+          )}
 
           {!readOnly && <Button title="Check out and send" onPress={finish} />}
           {readOnly && <Banner kind="ok">Visit finished. It will sync automatically.</Banner>}

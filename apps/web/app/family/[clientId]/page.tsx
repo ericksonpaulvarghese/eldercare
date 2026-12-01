@@ -16,12 +16,13 @@ export default async function FamilyTimeline({ params, searchParams }: { params:
   return (
     <>
       <PageHeader title={c.full_name} subtitle="Visit timeline"
-        actions={<div className="flex gap-2 text-sm">
+        actions={<div className="flex flex-wrap gap-2 text-sm">
           <Link className={days === 30 ? "btn" : "btn-secondary"} href={`/family/${clientId}`}>30 days</Link>
           <Link className={days === 90 ? "btn" : "btn-secondary"} href={`/family/${clientId}?days=90`}>90 days</Link>
           <Link className="btn-secondary" href={`/family/${clientId}/trends`}>Trends</Link>
+          <Link className="btn-secondary" href={`/family/${clientId}/labs`}>Lab results</Link>
         </div>} />
-      <ClientTimeline clientId={clientId} timeZone={me.timezone} days={days} />
+      <ClientTimeline clientId={clientId} timeZone={me.timezone} days={days} askBase={`/family/messages?client=${clientId}`} />
     </>
   );
 }

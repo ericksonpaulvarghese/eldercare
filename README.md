@@ -31,6 +31,16 @@ All four milestones are merged or in review:
    timeline and trends for families, messaging, doctor review. US-20 to 22, 24 to 26, 28.
 4. **Reports and billing**: monthly PDF report, invoices with Razorpay, owner dashboard. US-29 to 31.
 
+Added after the milestones:
+
+- **Lab results**: the nurse (in the app, offline), the doctor or the admin adds a lab report as
+  PDF or photos plus its key values. Values are flagged against the lab's printed range or the
+  usual range in `packages/shared/src/labs.ts` (placeholders for the doctor to confirm); abnormal
+  values raise an alert. Families see results on the timeline and a Lab results page, and in the
+  monthly report.
+- **Questions from families**: a family member can ask about a specific visit or lab result. The
+  client's nurse (web and app) and the admin see it in the client's message thread and reply.
+
 ## Run it locally
 
 Needs Node 22, pnpm 10 and Docker (for the local Supabase stack).

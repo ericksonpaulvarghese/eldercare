@@ -6,6 +6,7 @@ import { distanceMetres, googleMapsLink } from "@eldercare/shared";
 import { Banner, Button, Card, colors, s } from "@/components/ui";
 import { loadDay, todayIST } from "@/lib/data";
 import { clearLocalData } from "@/lib/local";
+import { unreadCount } from "@/lib/messages";
 import { routeOrder } from "@/lib/payload";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -26,6 +27,7 @@ export default function Today() {
   const [fromCache, setFromCache] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [questions, setQuestions] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -34,6 +36,7 @@ export default function Today() {
     setVisits(r.data);
     setFromCache(r.fromCache);
     setUpdatedAt(r.updatedAt);
+    setQuestions(await unreadCount().catch(() => null));
     setRefreshing(false);
   }, [sync]);
 
@@ -80,6 +83,15 @@ export default function Today() {
           {lastSync && lastSync.failed > 0 && <Text style={{ color: colors.danger, fontSize: 12 }}>No network. Will retry.</Text>}
         </View>
       </View>
+
+      <Pressable onPress={() => router.push("/messages")} accessibilityRole="button">
+        <Card style={questions ? { borderColor: colors.brand, borderWidth: 2 } : undefined}>
+          <Text style={{ fontSize: 16, fontWeight: "600" }}>Questions from families</Text>
+          <Text style={questions ? { color: colors.brand, fontWeight: "600" } : s.muted}>
+            {questions ? `${questions} new question${questions > 1 ? "s" : ""}. Tap to reply.` : "No new questions."}
+          </Text>
+        </Card>
+      </Pressable>
 
       {fromCache && (
         <Banner kind="warn">Offline. Showing the list saved {updatedAt ? new Date(updatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "earlier"}. You can still record visits.</Banner>

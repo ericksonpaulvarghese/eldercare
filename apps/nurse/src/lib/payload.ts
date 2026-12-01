@@ -1,4 +1,5 @@
-import type { VisitDraft } from "./types";
+import { buildLabValues } from "@eldercare/shared";
+import type { LabDraft, VisitDraft } from "./types";
 
 const VITAL_INTS = ["bp_systolic", "bp_diastolic", "pulse", "spo2"] as const;
 const VITAL_DECIMALS = ["blood_sugar", "temperature_c", "weight_kg"] as const;
@@ -67,4 +68,25 @@ export function routeOrder<T extends { scheduled_at: string; latitude: number | 
     }
     return a.scheduled_at.localeCompare(b.scheduled_at);
   });
+}
+
+/** The save_lab_result payload for a lab report added at a visit. Same ref on every resend. */
+export function buildLabPayload(d: VisitDraft, lab: LabDraft, files: { path: string; name: string; mime: string }[]) {
+  const built = buildLabValues(lab.values);
+  return {
+    ref: `${d.visitId}:lab:${lab.id}`,
+    client_id: d.clientId,
+    visit_id: d.visitId,
+    title: lab.title.trim() || "Lab report",
+    lab_name: lab.labName.trim() || null,
+    tested_on: lab.testedOn,
+    files,
+    values: "error" in built ? [] : built.values,
+  };
+}
+
+/** Where a lab file goes in storage. Fixed per file, so a resend after a dropped connection is safe. */
+export function labStoragePath(d: VisitDraft, lab: LabDraft, file: LabDraft["files"][number]): string {
+  const ext = file.mime === "application/pdf" ? "pdf" : file.mime === "image/png" ? "png" : "jpg";
+  return `${d.clientId}/${d.visitId}/lab-${lab.id}/${file.id}.${ext}`;
 }
