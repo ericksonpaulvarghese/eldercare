@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ageFrom, formatInZone, googleMapsLink, type Client, type Plan } from "@eldercare/shared";
 import { Notice, PageHeader, StatusBadge } from "@/components/app-shell";
 import ClientForm from "@/components/client-form";
+import ClientSetup, { PinForm } from "@/components/client-setup";
 import ClientMedicines, { type MedicineRow } from "@/components/client-medicines";
 import ClientVisits, { type VisitRow } from "@/components/client-visits";
 import InviteShare from "@/components/invite-share";
@@ -27,6 +28,7 @@ import {
   removeDoctorAction,
   removeEmergencyContactAction,
   setBillingContactAction,
+  setPinAction,
   setPlanAction,
   setStatusAction,
   unlinkFamilyAction,
@@ -51,7 +53,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
   const twoWeeksAgo = new Date(now.getTime() - 14 * 86400000).toISOString();
   const twoWeeksAhead = new Date(now.getTime() + 14 * 86400000).toISOString();
   const visitCols = "id, scheduled_at, status, is_extra, check_in_at, check_out_at, check_in_distance_m, nurse:profiles!visits_nurse_id_fkey(full_name)";
-  const [plans, contacts, family, doctors, staff, load, invites, upcoming, recent, medicines] = await Promise.all([
+  const [plans, contacts, family, doctors, staff, load, invites, upcoming, recent, medicines, nurseInvites] = await Promise.all([
     supabase.from("plans").select("*").order("visits_per_week"),
     supabase.from("emergency_contacts").select("*").eq("client_id", id).order("priority"),
     supabase.from("family_links").select("is_billing_contact, relation, member:profiles(id, full_name, phone, email, timezone)").eq("client_id", id),
@@ -64,6 +66,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
     supabase.from("visits").select(visitCols).eq("client_id", id).neq("status", "cancelled")
       .gte("scheduled_at", twoWeeksAgo).lt("scheduled_at", now.toISOString()).order("scheduled_at", { ascending: false }),
     supabase.from("medicines").select("*").eq("client_id", id).order("name"),
+    supabase.from("invitations").select("full_name").eq("role", "nurse").eq("status", "pending"),
   ]);
   // Plans on offer, plus the client's own plan if it has since been switched off: without it the
   // plan boxes showed "No plan" and the next save quietly took the client off their plan.
@@ -76,6 +79,14 @@ export default async function ClientDetail({ params, searchParams }: { params: P
   const pendingInvite = sp.invite ? (invites.data ?? []).find((i) => i.token === sp.invite) : null;
   const missing = activationGaps(c);
   const canActivate = missing.length === 0;
+  // New clients (and paused ones with something missing) get the step-by-step setup card on top.
+  const showSetup = c.status === "draft" || (c.status === "paused" && !canActivate);
+  const nurseOptions = nurses.map((n) => {
+    const l = loadById.get(n.id);
+    return { id: n.id, full_name: n.full_name, is_active: n.is_active, assigned: l?.assigned_clients ?? 0, cap: l?.max_active_clients ?? 20 };
+  });
+  const pinAction = setPinAction.bind(null, id);
+  const hasPin = c.latitude !== null && c.longitude !== null;
 
   return (
     <>
@@ -85,9 +96,11 @@ export default async function ClientDetail({ params, searchParams }: { params: P
         actions={
           <div className="flex items-center gap-2">
             <StatusBadge status={c.status} />
-            {c.status !== "active" && (
+            {c.status !== "active" && !showSetup && (
               <form action={setStatusAction.bind(null, id, "active")}>
-                <SubmitButton className="btn" disabled={!canActivate} title={canActivate ? "" : `Still needed: ${missing.join(", ")}`}>Activate</SubmitButton>
+                <SubmitButton className="btn" disabled={!canActivate} title={canActivate ? "" : `Still needed: ${missing.join(", ")}`}>
+                  {c.status === "paused" ? "Resume visits" : "Activate"}
+                </SubmitButton>
               </form>
             )}
             {c.status === "active" && (
@@ -106,8 +119,20 @@ export default async function ClientDetail({ params, searchParams }: { params: P
       {pendingInvite && (
         <InviteShare token={pendingInvite.token} name={pendingInvite.full_name} phone={pendingInvite.phone} email={pendingInvite.email} />
       )}
-      {!canActivate && c.status !== "ended" && (
-        <Notice kind="warn">Before this client can be activated: {missing.join(", ")}.</Notice>
+      {!canActivate && c.status === "active" && (
+        <Notice kind="warn">Missing for this client: {missing.join(", ")}.</Notice>
+      )}
+      {showSetup && sp.tab !== "edit" && (
+        <ClientSetup client={c} plans={planList} nurses={nurseOptions}
+          invitedNurses={(nurseInvites.data ?? []).map((i) => i.full_name).filter(Boolean)}
+          actions={{
+            consent: uploadConsentAction.bind(null, id),
+            viewConsent: viewConsentAction.bind(null, id),
+            plan: setPlanAction.bind(null, id),
+            nurse: assignNurseAction.bind(null, id),
+            pin: pinAction,
+            activate: setStatusAction.bind(null, id, "active"),
+          }} />
       )}
 
       <div className="mb-4 flex gap-4 border-b border-slate-200 text-sm">
@@ -126,7 +151,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                 <Item k="Address" v={[c.address_line, c.locality, c.city, c.pincode].filter(Boolean).join(", ")} />
                 <Item k="Map pin" v={c.latitude !== null && c.longitude !== null
                   ? <a className="text-brand-700 underline" target="_blank" rel="noreferrer" href={googleMapsLink(c.latitude, c.longitude)}>{c.latitude}, {c.longitude}</a>
-                  : <span className="text-amber-700">Not set (needed for check-in)</span>} />
+                  : <a className="text-amber-700 underline" href="#pin-card">Not set (needed for check-in)</a>} />
                 <Item k="Language" v={c.language} />
                 <Item k="Blood group" v={c.blood_group} />
                 <Item k="Conditions" v={c.conditions.join(", ")} />
@@ -138,6 +163,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
             </section>
 
             <ClientVisits
+              active={c.status === "active"}
               upcoming={(upcoming.data ?? []) as unknown as VisitRow[]}
               recent={(recent.data ?? []) as unknown as VisitRow[]}
               generate={generateScheduleAction.bind(null, id)}
@@ -231,6 +257,20 @@ export default async function ClientDetail({ params, searchParams }: { params: P
           </div>
 
           <div className="space-y-4">
+            {!(showSetup && !hasPin) && <section className="card" id="pin-card">
+              <h2 className="mb-1 font-medium">Map pin of the house</h2>
+              {c.latitude !== null && c.longitude !== null ? (
+                <p className="mb-3 text-sm">
+                  <a className="text-brand-700 underline" target="_blank" rel="noreferrer" href={googleMapsLink(c.latitude, c.longitude)}>{c.latitude}, {c.longitude}</a>
+                  <span className="block text-xs text-slate-500">The nurse can check in within 200 m of this point. Paste a new one below to change it.</span>
+                </p>
+              ) : (
+                <p className="mb-3 text-sm text-amber-700">Not set yet. The nurse can&apos;t check in without it.</p>
+              )}
+              <PinForm client={c} action={pinAction} compact />
+            </section>}
+
+            {!showSetup && <>
             <section className="card">
               <h2 className="mb-3 font-medium">Primary nurse</h2>
               <form action={assignNurseAction.bind(null, id)} className="space-y-3">
@@ -243,7 +283,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                 </select>
                 <SubmitButton className="btn-secondary w-full">Save nurse</SubmitButton>
               </form>
-              {!nurses.length && <p className="mt-2 text-xs text-slate-500">Invite a nurse from the Team page first.</p>}
+              {!nurses.length && <p className="mt-2 text-xs text-slate-500">No nurse has signed in yet. <Link className="text-brand-700 underline" href="/admin/team">Invite one on the Team page</Link>; they show up here after their first sign-in.</p>}
             </section>
 
             <section className="card">
@@ -257,6 +297,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
               </form>
               {plan && <p className="mt-2 text-xs text-slate-500">₹{Number(plan.monthly_price_inr).toLocaleString("en-IN")}/month + GST · {plan.visits_per_week} visit(s)/week</p>}
             </section>
+            </>}
 
             <section className="card">
               <h2 className="mb-3 font-medium">Doctors</h2>
@@ -280,7 +321,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
               </form>
             </section>
 
-            <section className="card">
+            {!showSetup && <section className="card">
               <h2 className="mb-3 font-medium">Consent form</h2>
               {c.consent_document_path ? (
                 <div className="mb-3 flex items-center justify-between text-sm">
@@ -295,7 +336,7 @@ export default async function ClientDetail({ params, searchParams }: { params: P
                 <input type="date" name="consent_signed_on" className="input" aria-label="Date signed" />
                 <SubmitButton className="btn-secondary w-full">{c.consent_document_path ? "Replace" : "Upload"}</SubmitButton>
               </form>
-            </section>
+            </section>}
           </div>
         </div>
       )}

@@ -107,3 +107,21 @@ export function rejectedText(clientName: string | null, error: string): string {
   if (/not allowed|only an admin/i.test(error)) return `${who} is no longer assigned to you, so it wasn't saved. Please tell the office what you recorded.`;
   return `${who} couldn't be saved (${error}). Please tell the office.`;
 }
+
+/** "Wed 2 Dec" in IST, for the coming-week list. */
+export function istDayLabel(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
+}
+
+/** What the nurse's client list says under each client's name. */
+export function clientNote(
+  c: { id: string; status: string },
+  today: { client_id: string; status: string }[],
+  coming: { client_id: string; scheduled_at: string }[],
+): string {
+  if (c.status === "draft") return "New client. Visits start once the office activates.";
+  if (c.status === "paused") return "Visits paused.";
+  if (today.some((v) => v.client_id === c.id && v.status !== "completed" && v.status !== "missed")) return "Visit today.";
+  const next = coming.find((v) => v.client_id === c.id);
+  return next ? `Next visit ${istDayLabel(next.scheduled_at)}.` : "No visit in the next 7 days.";
+}

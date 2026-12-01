@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { toE164 } from "@eldercare/shared";
 import { requireRole } from "@/lib/auth";
-import { activationGaps, parseClientForm } from "@/lib/forms";
+import { activationGaps, parseClientForm, parseLatLng, pinProblem } from "@/lib/forms";
 import { EMAIL_NEEDED, smsSignInEnabled } from "@/lib/signin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -344,4 +344,40 @@ export async function stopMedicineAction(id: string, medicineId: string, fd: For
   revalidatePath(`/admin/clients/${id}`);
   revalidatePath(`/doctor/clients/${id}`);
   back(id, { ok: "Medicine stopped." });
+}
+
+// ---------------------------------------------------------------------------
+// Map pin: paste the numbers or a Google Maps link (short share links are opened to find the place).
+// ---------------------------------------------------------------------------
+async function resolvePin(input: string): Promise<{ lat: number; lng: number } | null> {
+  const direct = parseLatLng(input);
+  if (direct) return direct;
+  let url = input.trim().match(/https?:\/\/\S+/)?.[0];
+  if (!url || !/^https:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co|www\.google\.[a-z.]+|maps\.google\.[a-z.]+)\//i.test(url)) return null;
+  for (let hop = 0; hop < 4 && url; hop++) {
+    try {
+      const res: Response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(5000) });
+      const next: string | null = res.headers.get("location");
+      const found = parseLatLng(next ?? "") ?? (next ? null : parseLatLng(await res.text()));
+      if (found) return found;
+      url = next ? new URL(next, url).toString() : undefined;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export async function setPinAction(id: string, fd: FormData) {
+  await requireRole("admin");
+  const input = String(fd.get("pin") ?? "").trim();
+  if (!input) back(id, { error: "Paste the location from Google Maps first." });
+  const pin = await resolvePin(input);
+  const problem = pinProblem(pin);
+  if (problem) back(id, { error: problem });
+  const supabase = await createClient();
+  const { error } = await supabase.from("clients").update({ latitude: pin!.lat, longitude: pin!.lng }).eq("id", id);
+  if (error) back(id, { error: error.message });
+  revalidatePath(`/admin/clients/${id}`);
+  back(id, { ok: `Map pin saved (${pin!.lat.toFixed(5)}, ${pin!.lng.toFixed(5)}). Open it in Maps to check it is the right house.` });
 }

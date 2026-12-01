@@ -27,13 +27,17 @@ function Tile({ label, value, href, tone = "plain", sub }: { label: string; valu
 // US-31: one screen to run the day.
 export default async function OwnerDashboard() {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("owner_dashboard");
+  const [{ data, error }, drafts, invitedNurses] = await Promise.all([
+    supabase.rpc("owner_dashboard"),
+    supabase.from("clients").select("id, full_name, consent_document_path, plan_id, primary_nurse_id, latitude").eq("status", "draft").order("created_at", { ascending: false }).limit(5),
+    supabase.from("invitations").select("full_name").eq("role", "nurse").eq("status", "pending"),
+  ]);
   if (error || !data) return <p className="text-sm text-red-700">{error?.message ?? "Could not load the dashboard."}</p>;
   const d = data as Dashboard;
   const pct = d.today.total ? Math.round((d.today.completed / d.today.total) * 100) : 0;
   return (
     <>
-      <PageHeader title="Today" subtitle={`${d.clients.active} active clients${d.clients.draft ? ` · ${d.clients.draft} waiting for consent` : ""}`} />
+      <PageHeader title="Today" subtitle={`${d.clients.active} active clients${d.clients.draft ? ` · ${d.clients.draft} still to set up` : ""}`} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label="Visits done today" value={`${d.today.completed}/${d.today.total}`} href="/admin/visits"
           sub={`${d.today.in_progress} in progress · ${d.today.upcoming} still to come`} />
@@ -65,7 +69,13 @@ export default async function OwnerDashboard() {
                   <td className={`py-2 ${n.active_clients > n.cap ? "font-medium text-amber-800" : ""}`}>{n.active_clients} / {n.cap}</td>
                 </tr>
               ))}
-              {!d.nurses.length && <tr><td colSpan={3} className="py-4 text-slate-500">No nurses yet. Invite one from Team.</td></tr>}
+              {!d.nurses.length && (
+                <tr><td colSpan={3} className="py-4 text-slate-500">
+                  {invitedNurses.data?.length
+                    ? `${invitedNurses.data.map((i) => i.full_name).join(", ")} invited, not signed in yet.`
+                    : <>No nurses yet. <Link className="text-brand-700 underline" href="/admin/team">Invite one from Team</Link>.</>}
+                </td></tr>
+              )}
             </tbody>
           </table>
         </section>
@@ -73,7 +83,23 @@ export default async function OwnerDashboard() {
           <h2 className="font-medium">Also waiting</h2>
           <Link href="/admin/messages" className="flex justify-between rounded-lg bg-slate-50 p-3 hover:bg-slate-100"><span>Unread family messages</span><b>{d.unread_messages}</b></Link>
           <Link href="/admin/billing" className="flex justify-between rounded-lg bg-slate-50 p-3 hover:bg-slate-100"><span>Unpaid this month</span><b>{inr(d.invoices.unpaid_inr)}</b></Link>
-          <Link href="/admin/clients?status=draft" className="flex justify-between rounded-lg bg-slate-50 p-3 hover:bg-slate-100"><span>Clients waiting for consent</span><b>{d.clients.draft}</b></Link>
+          {(drafts.data ?? []).length > 0 && (
+            <div className="rounded-lg bg-amber-50 p-3">
+              <div className="mb-1 font-medium text-amber-900">New clients to finish setting up</div>
+              <ul className="space-y-1">
+                {(drafts.data ?? []).map((c) => {
+                  const done = [c.consent_document_path, c.plan_id, c.primary_nurse_id, c.latitude !== null].filter(Boolean).length;
+                  return (
+                    <li key={c.id} className="flex justify-between gap-2">
+                      <Link href={`/admin/clients/${c.id}`} className="text-brand-700 underline">{c.full_name}</Link>
+                      <span className="text-xs text-slate-500">{done} of 4 done</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {d.clients.draft > 5 && <Link href="/admin/clients?status=draft" className="mt-1 block text-xs text-brand-700 underline">See all {d.clients.draft}</Link>}
+            </div>
+          )}
           <p className="pt-2 text-xs text-slate-500">Visit progress overall: {pct}% of today&apos;s visits done.</p>
         </section>
       </div>

@@ -84,11 +84,34 @@ export function parseClientForm(fd: FormData) {
   return { data: { ...parsed.data, preferred_days } } as const;
 }
 
-/** "lat, lng" pasted from Google Maps → numbers. */
+/**
+ * A map pin from what people paste: "9.9312, 76.2673", or a Google Maps link such as
+ * https://www.google.com/maps/place/.../@9.93,76.26,17z/data=!3d9.9312!4d76.2673 or
+ * https://maps.google.com/?q=9.93,76.26. (Short maps.app.goo.gl links are opened first by resolvePin.)
+ */
 export function parseLatLng(s: string): { lat: number; lng: number } | null {
-  const m = s.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+  const text = decodeURIComponent(s.replace(/\+/g, " "));
+  const pick = (a: string, b: string) => ({ lat: Number(a), lng: Number(b) });
+  const exact = text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/); // the pin itself, not the map centre
+  if (exact) return pick(exact[1], exact[2]);
+  const param = text.match(/[?&](?:q|query|ll|destination|daddr)=(?:loc:)?(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+  if (param) return pick(param[1], param[2]);
+  const at = text.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  if (at) return pick(at[1], at[2]);
+  if (/^https?:/i.test(text.trim())) return null; // a link without coordinates in it
+  const m = text.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
   if (!m) return null;
-  return { lat: Number(m[1]), lng: Number(m[2]) };
+  return pick(m[1], m[2]);
+}
+
+/** Roughly India, so a swapped or mistyped pin (e.g. "76.26, 9.93") is caught before the nurse drives there. */
+export function pinProblem(p: { lat: number; lng: number } | null): string | null {
+  if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) {
+    return "Paste the location from Google Maps: long-press the house, then copy the numbers (like 9.9312, 76.2673) or use Share > Copy link.";
+  }
+  if (p.lat >= 68 && p.lat <= 98 && p.lng >= 6 && p.lng <= 37) return "The two numbers look swapped. The first one (latitude) is the smaller one, around 9 to 10 for Kochi.";
+  if (p.lat < 6 || p.lat > 37 || p.lng < 68 || p.lng > 98) return "That place is outside India. Check the location and paste it again.";
+  return null;
 }
 
 /** What is still missing before a client can be activated (visits need a plan, a nurse, a map pin and consent). */
@@ -97,7 +120,7 @@ export function activationGaps(c: { consent_document_path?: string | null; plan_
   if (!c.consent_document_path) gaps.push("upload the signed consent form");
   if (!c.plan_id) gaps.push("choose a plan");
   if (!c.primary_nurse_id) gaps.push("assign a nurse");
-  if (c.latitude === null || c.latitude === undefined || c.longitude === null || c.longitude === undefined) gaps.push("add the map pin (Edit profile)");
+  if (c.latitude === null || c.latitude === undefined || c.longitude === null || c.longitude === undefined) gaps.push("add the map pin of the house");
   return gaps;
 }
 

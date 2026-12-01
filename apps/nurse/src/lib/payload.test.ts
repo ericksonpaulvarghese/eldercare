@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceMetres } from "@eldercare/shared";
-import { buildLabPayload, buildSubmitPayload, labStoragePath, routeOrder } from "./payload";
+import { buildLabPayload, buildSubmitPayload, clientNote, labStoragePath, routeOrder } from "./payload";
 import type { VisitDraft } from "./types";
 
 const base: VisitDraft = { visitId: "v1", clientId: "c1", vitals: {}, medicines: {}, notes: "", summary: "", photos: [] };
@@ -77,5 +77,17 @@ describe("isPermanentSyncError", () => {
   it("tells the nurse what happened in plain words", () => {
     expect(rejectedText("Mary Joseph", "visit was cancelled")).toMatch(/Mary Joseph's visit was cancelled by the office/);
     expect(rejectedText(null, "not allowed")).toMatch(/A visit is no longer assigned to you/);
+  });
+});
+
+describe("clientNote", () => {
+  const coming = [{ client_id: "a", scheduled_at: "2026-12-02T04:30:00Z" }, { client_id: "a", scheduled_at: "2026-12-05T04:30:00Z" }];
+  it("tells the nurse about a new client before it is activated", () => {
+    expect(clientNote({ id: "n", status: "draft" }, [], [])).toMatch(/office activates/);
+  });
+  it("says when the next visit is", () => {
+    expect(clientNote({ id: "a", status: "active" }, [], coming)).toBe("Next visit Wed 2 Dec.");
+    expect(clientNote({ id: "a", status: "active" }, [{ client_id: "a", status: "scheduled" }], coming)).toBe("Visit today.");
+    expect(clientNote({ id: "b", status: "active" }, [], coming)).toBe("No visit in the next 7 days.");
   });
 });

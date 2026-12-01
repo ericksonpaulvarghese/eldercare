@@ -4,10 +4,10 @@ import { Redirect, router, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { distanceMetres, googleMapsLink } from "@eldercare/shared";
 import { Banner, Button, Card, colors, s } from "@/components/ui";
-import { loadDay, todayIST } from "@/lib/data";
+import { loadDay, loadWeek, todayIST, type Week } from "@/lib/data";
 import { clearLocalData, dismissRejected, rejectedVisits, type RejectedVisit } from "@/lib/local";
 import { unreadCount } from "@/lib/messages";
-import { rejectedText, routeOrder } from "@/lib/payload";
+import { clientNote, istDayLabel, rejectedText, routeOrder } from "@/lib/payload";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import type { DayVisit } from "@/lib/types";
@@ -29,6 +29,7 @@ export default function Today() {
   const [refreshing, setRefreshing] = useState(false);
   const [questions, setQuestions] = useState<number | null>(null);
   const [rejected, setRejected] = useState<RejectedVisit[]>([]);
+  const [week, setWeek] = useState<Week>({ coming: [], clients: [] });
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -37,6 +38,7 @@ export default function Today() {
     setVisits(r.data);
     setFromCache(r.fromCache);
     setUpdatedAt(r.updatedAt);
+    setWeek((await loadWeek()).data);
     setQuestions(await unreadCount().catch(() => null));
     setRejected(await rejectedVisits());
     setRefreshing(false);
@@ -133,7 +135,42 @@ export default function Today() {
         );
       })}
 
-      {!visits.length && !refreshing && <Text style={[s.muted, { textAlign: "center", marginTop: 32 }]}>No visits today.</Text>}
+      {!visits.length && !refreshing && <Text style={[s.muted, { textAlign: "center", marginVertical: 16 }]}>No visits today.</Text>}
+
+      {week.coming.length > 0 && (
+        <View style={{ gap: 6, marginTop: 8 }}>
+          <Text style={{ fontSize: 16, fontWeight: "700" }}>Coming up this week</Text>
+          <Card>
+            {week.coming.map((v) => (
+              <View key={v.id} style={{ flexDirection: "row", gap: 8, paddingVertical: 4 }}>
+                <Text style={{ width: 92, fontWeight: "600" }}>{istDayLabel(v.scheduled_at)}</Text>
+                <Text style={{ width: 64 }}>{new Date(v.scheduled_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Text>
+                <Text style={{ flex: 1 }} numberOfLines={1}>{v.full_name}{v.is_extra ? " (extra)" : ""}</Text>
+              </View>
+            ))}
+          </Card>
+        </View>
+      )}
+
+      <View style={{ gap: 6, marginTop: 8 }}>
+        <Text style={{ fontSize: 16, fontWeight: "700" }}>My clients ({week.clients.length})</Text>
+        {week.clients.map((c) => (
+          <Card key={c.id}>
+            <Text style={{ fontSize: 16, fontWeight: "600" }}>{c.full_name}</Text>
+            <Text style={s.muted}>{[c.address_line, c.locality].filter(Boolean).join(", ")}</Text>
+            {c.allergies.length > 0 && <Text style={{ color: colors.danger }}>Allergies: {c.allergies.join(", ")}</Text>}
+            <Text style={{ color: c.status === "active" ? colors.brand : colors.warn, fontWeight: "600" }}>{clientNote(c, visits, week.coming)}</Text>
+            {c.latitude !== null && c.longitude !== null && (
+              <Pressable onPress={() => Linking.openURL(googleMapsLink(c.latitude, c.longitude))} accessibilityRole="link">
+                <Text style={{ color: colors.brand }}>Open in Maps ›</Text>
+              </Pressable>
+            )}
+          </Card>
+        ))}
+        {!week.clients.length && !refreshing && (
+          <Text style={s.muted}>No clients assigned to you yet. When the office assigns one, it shows up here. Pull down to refresh.</Text>
+        )}
+      </View>
 
       <Button
         title="Sign out"

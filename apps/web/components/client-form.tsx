@@ -97,7 +97,7 @@ export default function ClientForm({ client, plans, action, submitLabel }: {
           <Field label="PIN code" name="pincode" value={val("pincode", c.pincode)} error={errors.pincode} placeholder="682030" inputMode="numeric" required />
           <div />
           <Field label="Latitude" name="latitude" value={val("latitude", c.latitude)} error={errors.latitude} placeholder="9.9312" inputMode="decimal"
-            hint="Needed before activation. In Google Maps, long-press the house and paste the numbers here (e.g. 9.9312, 76.2673)." />
+            hint="Needed before visits can start. In Google Maps, long-press the house and paste the numbers here (e.g. 9.9312, 76.2673). You can also leave it now and paste a Google Maps link on the client page later." />
           <Field label="Longitude" name="longitude" value={val("longitude", c.longitude)} error={errors.longitude} placeholder="76.2673" inputMode="decimal" />
         </div>
       </section>
