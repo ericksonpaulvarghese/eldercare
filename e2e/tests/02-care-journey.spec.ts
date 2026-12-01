@@ -79,7 +79,7 @@ test("owner sets up a new client: details, consent, nurse, doctor, medicines, fa
   await pickOption(page, "[name=doctor_id]", "Dr. Mathew");
   await submit(page, "form:has([name=doctor_id]) button");
 
-  const med = "form:has([name=current_stock])";
+  const med = "form:has([name=name]):has([name=current_stock])"; // the add-medicine form (edit forms have stock too)
   for (const [name, dose, timing, perDay, stock] of [["Metformin", "500 mg", "1-0-1 after food", "2", "30"], ["Amlodipine", "5 mg", "1-0-0", "1", "6"]]) {
     await page.fill(`${med} [name=name]`, name);
     await page.fill(`${med} [name=dose]`, dose);

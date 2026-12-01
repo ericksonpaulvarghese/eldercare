@@ -74,7 +74,7 @@ test("client page forms: family invite, emergency contact, visit time, medicine 
   await expectRefused(page, 'button:has-text("Add visit")', /date has already passed/);
 
   await go();
-  const med = "form:has([name=current_stock])";
+  const med = "form:has([name=name]):has([name=current_stock])"; // the add-medicine form (edit forms have stock too)
   await page.fill(`${med} [name=name]`, "Vitamin D");
   await page.fill(`${med} [name=current_stock]`, "-3");
   await expectRefused(page, 'button:has-text("Add medicine")', /whole number, 0 or more/);
