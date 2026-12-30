@@ -84,6 +84,9 @@ importers:
       '@eldercare/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@fontsource-variable/anek-malayalam':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/outfit':
         specifier: ^5.3.0
         version: 5.3.0
@@ -764,6 +767,9 @@ packages:
   '@expo/xcpretty@4.4.7':
     resolution: {integrity: sha512-EbxYllZ7/ozONVZd425cm4XnolfW+AmSFT5aP7Jdno6oc3WrYQcHz2CO20z/2rwWwYgztmV2PXvYH+BQ8YFjqg==}
     hasBin: true
+
+  '@fontsource-variable/anek-malayalam@6.0.0':
+    resolution: {integrity: sha512-KpSVV42T+/n8eLqnJcE8xQjBMpbUMZp6ftOfeY03CAaPmxSgMGxRvzW7v/JhoFwDuN+ViAv6bi+AwGGRWdhP7A==}
 
   '@fontsource-variable/outfit@5.3.0':
     resolution: {integrity: sha512-fPb5XnYK0k7SbR++HEmm4+ZqDszmLKQ+sPRUr8oQ/KNC0vy6r6hazJFe8iYozv4cqlHbvJ/JECkJWrfDodUMVQ==}
@@ -4314,6 +4320,8 @@ snapshots:
       '@babel/code-frame': 7.29.7
       chalk: 4.1.2
       js-yaml: 4.3.2
+
+  '@fontsource-variable/anek-malayalam@6.0.0': {}
 
   '@fontsource-variable/outfit@5.3.0': {}
 

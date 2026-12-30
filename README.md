@@ -38,6 +38,9 @@ Added after the milestones:
   usual range in `packages/shared/src/labs.ts` (placeholders for the doctor to confirm); abnormal
   values raise an alert. Families see results on the timeline and a Lab results page, and in the
   monthly report.
+- **Public page and enquiries**: signed-out visitors to `/` see what the service is (Malayalam, or English
+  with `?lang=en`) and can ask for a call. Admins see the enquiries under Enquiries. `?utm_source=instagram`
+  on a link records where the person came from.
 - **Questions from families**: a family member can ask about a specific visit or lab result. The
   client's nurse (web and app) and the admin see it in the client's message thread and reply.
 

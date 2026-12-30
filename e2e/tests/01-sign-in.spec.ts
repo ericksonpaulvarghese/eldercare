@@ -3,8 +3,10 @@ import { admin, clearInbox, codeIn, enterCode, latestEmail, linkIn, requestEmail
 import { PHONES } from "../env";
 
 test.describe("Signing in", () => {
-  test("a signed-out visitor is sent to the sign-in page", async ({ page }) => {
+  test("a signed-out visitor sees the public page, and is sent to sign in for anything else", async ({ page }) => {
     await page.goto("/");
+    await expect(page.locator("#enquiry")).toBeVisible();
+    await page.getByRole("link", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/login\?next=%2Fadmin|\/login/);

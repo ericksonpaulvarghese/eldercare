@@ -11,6 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/visits", label: "Visits" },
         { href: "/admin/alerts", label: "Alerts" },
         { href: "/admin/messages", label: "Messages" },
+        { href: "/admin/enquiries", label: "Enquiries" },
         { href: "/admin/clients", label: "Clients" },
         { href: "/admin/reports", label: "Reports" },
         { href: "/admin/billing", label: "Billing" },

@@ -23,7 +23,7 @@ test.beforeAll(async () => {
 const SCREENS: Record<string, (i: Ids) => string[]> = {
   [PHONES.admin]: (i) => [
     "/admin", "/admin/alerts", `/admin/alerts/${i.alert}`, "/admin/billing", `/admin/billing/${i.invoice}`,
-    "/admin/clients", "/admin/clients/new", `/admin/clients/${i.client}`, `/admin/clients/${i.client}?tab=edit`,
+    "/admin/enquiries", "/admin/clients", "/admin/clients/new", `/admin/clients/${i.client}`, `/admin/clients/${i.client}?tab=edit`,
     "/admin/messages", `/admin/messages?client=${i.client}`, "/admin/plans", "/admin/reports", `/admin/reports/${i.report}`,
     "/admin/team", "/admin/visits",
   ],
@@ -77,6 +77,8 @@ for (const mobile of [false, true]) {
     }
     // Screens anyone can open.
     const { ctx, page } = await newPage(browser, mobile);
+    await check(page, "/", problems, mobile);
+    await check(page, "/?lang=en", problems, mobile);
     await check(page, "/login", problems, mobile);
     await check(page, `/invite/${ids.invite}`, problems, mobile);
     await ctx.close();
