@@ -12,6 +12,12 @@ type Mode = "phone" | "email";
 const SMS_ON = process.env.EXPO_PUBLIC_SMS_SIGNIN === "on";
 const sendFailure = (msg: string) => (/error sending|smtp|unexpected_failure/i.test(msg) ? "We could not send the email right now. Please try again in a few minutes. If it keeps happening, contact the care team." : msg);
 
+// Only people the care team invited (or who already have an account) get a code.
+async function known(target: { email?: string; phone?: string }): Promise<boolean> {
+  const { data, error } = await supabase.rpc("can_sign_in", { p_email: target.email ?? null, p_phone: target.phone ?? null });
+  return error ? true : data !== false;
+}
+
 const tooSoon = (msg: string) => /security purposes|only request this after/i.test(msg);
 const friendly = (msg: string) =>
   /expired|invalid/i.test(msg) ? "That code is wrong or has expired. Use the newest message, or send a new code." : msg;
@@ -42,12 +48,20 @@ export default function Login() {
         setBusy(false);
         return setError("Enter a valid mobile number.");
       }
+      if (!(await known({ phone: target }))) {
+        setBusy(false);
+        return setError("This mobile number is not registered. Use the number the care team invited, or ask them to send you an invite.");
+      }
       result = await supabase.auth.signInWithOtp({ phone: target });
     } else {
       target = email.trim().toLowerCase();
       if (!/^\S+@\S+\.\S+$/.test(target)) {
         setBusy(false);
         return setError("Enter a valid email address.");
+      }
+      if (!(await known({ email: target }))) {
+        setBusy(false);
+        return setError("This email is not registered. Use the email address the care team invited, or ask them to send you an invite.");
       }
       result = await supabase.auth.signInWithOtp({ email: target });
     }

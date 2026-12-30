@@ -22,7 +22,8 @@ test("team invites: missing contact, bad email, and someone who already signed i
   await page.fill(`${form} [name=email]`, "not-an-email");
   await expectRefused(page, 'button:has-text("Create invite")', /email address doesn.t look valid/);
 
-  // stranger@e2e.test signed in earlier without an invite, so they got a family account with no parent.
+  // stranger@e2e.test has an account with no parent (made before sign-in needed an invite).
+  await admin().auth.admin.createUser({ email: "stranger@e2e.test", email_confirm: true });
   await page.goto("/admin/team");
   await page.selectOption(`${form} [name=role]`, "nurse");
   await page.fill(`${form} [name=full_name]`, "Late Nurse");

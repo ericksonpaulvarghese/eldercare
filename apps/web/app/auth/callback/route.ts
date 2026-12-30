@@ -20,5 +20,7 @@ export async function GET(request: NextRequest) {
       : { error: new Error("missing code") };
 
   if (error) console.error("sign-in link failed:", error.message);
+  // Accept any invite sent to this person after their account already existed.
+  else await supabase.rpc("claim_invitations").then(() => undefined, () => undefined);
   return NextResponse.redirect(new URL(error ? "/login?error=link" : safeNext, url.origin));
 }
