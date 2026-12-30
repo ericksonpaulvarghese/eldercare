@@ -27,10 +27,11 @@ function Tile({ label, value, href, tone = "plain", sub }: { label: string; valu
 // US-31: one screen to run the day.
 export default async function OwnerDashboard() {
   const supabase = await createClient();
-  const [{ data, error }, drafts, invitedNurses] = await Promise.all([
+  const [{ data, error }, drafts, invitedNurses, enquiries] = await Promise.all([
     supabase.rpc("owner_dashboard"),
     supabase.from("clients").select("id, full_name, consent_document_path, plan_id, primary_nurse_id, latitude").eq("status", "draft").order("created_at", { ascending: false }).limit(5),
     supabase.from("invitations").select("full_name").eq("role", "nurse").eq("status", "pending"),
+    supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("status", "new"),
   ]);
   if (error || !data) return <p className="text-sm text-red-700">{error?.message ?? "Could not load the dashboard."}</p>;
   const d = data as Dashboard;
@@ -81,6 +82,7 @@ export default async function OwnerDashboard() {
         </section>
         <section className="card space-y-2 text-sm">
           <h2 className="font-medium">Also waiting</h2>
+          <Link href="/admin/enquiries" className={`flex justify-between rounded-lg p-3 ${enquiries.count ? "bg-amber-50 hover:bg-amber-100" : "bg-slate-50 hover:bg-slate-100"}`}><span>New enquiries from the website</span><b>{enquiries.count ?? "-"}</b></Link>
           <Link href="/admin/messages" className="flex justify-between rounded-lg bg-slate-50 p-3 hover:bg-slate-100"><span>Unread family messages</span><b>{d.unread_messages}</b></Link>
           <Link href="/admin/billing" className="flex justify-between rounded-lg bg-slate-50 p-3 hover:bg-slate-100"><span>Unpaid this month</span><b>{inr(d.invoices.unpaid_inr)}</b></Link>
           {(drafts.data ?? []).length > 0 && (
